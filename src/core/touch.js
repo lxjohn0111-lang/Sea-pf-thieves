@@ -4,7 +4,6 @@ const BTN = {
   atk: { key: 'LMB', label: '⚔', cls: 'big' },
   aim: { key: 'RMB', label: '◎' },
   jump: { key: 'Space', label: '⤒' },
-  use: { key: 'KeyE', label: '✋' },
   reload: { key: 'KeyR', label: '↻' },
   dive: { key: 'KeyC', label: '⤓' },
   anchor: { key: 'KeyX', label: '⚓' },
@@ -13,7 +12,9 @@ const BTN = {
   auto: { key: 'KeyT', label: 'A' },
   launch: { key: 'KeyF', label: '🧨' },
 };
-const TOP = [['pause', 'Escape', '❚❚'], ['map', 'KeyM', '🗺'], ['log', 'Tab', '📜'], ['view', 'KeyV', '👁'], ['lantern', 'KeyL', '🏮'], ['emote', 'KeyG', '♪'], ['full', null, '⛶']];
+const TOP = [['pause', 'Escape', '❚❚'], ['map', 'KeyM', '🗺'], ['log', 'Tab', '📜'], ['view', 'KeyV', '👁'], ['full', null, '⛶']];
+// fixed cells in the 3x2 action grid (row, column; column 3 is nearest the screen edge)
+const CELL = { atk: [2, 3], aim: [2, 2], reload: [2, 1], launch: [2, 1], jump: [1, 3], dive: [1, 2], anchor: [1, 3], auto: [1, 2], trimL: [2, 2], trimR: [2, 3] };
 
 export class TouchControls {
   constructor(game, input) {
@@ -28,12 +29,16 @@ export class TouchControls {
     r.innerHTML = `
       <div id="t_zone"></div>
       <div id="t_stick" hidden><div id="t_knob"></div></div>
+      <div id="t_stickhint">Move</div>
+      <button id="t_use" data-btn="use" hidden>✋</button>
       <div id="t_top">${TOP.map(([id, , l]) => `<button class="tb" data-top="${id}" aria-label="${id}">${l}</button>`).join('')}</div>
       <div id="t_ctx"></div>
-      <div id="t_btns">${Object.entries(BTN).map(([id, b]) => `<button class="tbtn ${b.cls || ''}" data-btn="${id}" aria-label="${id}"><span>${b.label}</span><small></small></button>`).join('')}</div>`;
+      <div id="t_btns">${Object.entries(BTN).map(([id, b]) => `<button class="tbtn ${b.cls || ''}" data-btn="${id}" aria-label="${id}" style="grid-area:${CELL[id][0]}/${CELL[id][1]}"><span>${b.label}</span><small></small></button>`).join('')}</div>`;
     document.body.appendChild(r);
     this.btn = {};
     r.querySelectorAll('[data-btn]').forEach((el) => (this.btn[el.dataset.btn] = el));
+    BTN.use = { key: 'KeyE' };
+    this.stickHint = r.querySelector('#t_stickhint');
     this.ctx = r.querySelector('#t_ctx');
     this.stickEl = r.querySelector('#t_stick'); this.knob = r.querySelector('#t_knob');
     const zone = r.querySelector('#t_zone');
@@ -86,6 +91,7 @@ export class TouchControls {
     const leftSide = e.clientX < innerWidth * 0.42;
     if (leftSide && !this.stick) {
       this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      this.stickHint.hidden = true;
       this.stickEl.hidden = false;
       this.stickEl.style.left = e.clientX + 'px'; this.stickEl.style.top = e.clientY + 'px';
       this.knob.style.transform = 'translate(-50%,-50%)';
@@ -132,7 +138,7 @@ export class TouchControls {
     const g = this.g, P = g.player;
     const st = P.station?.type;
     const show = (id, v) => { this.btn[id].hidden = !v; };
-    const lab = (id, t) => { const s = this.btn[id].querySelector('small'); if (s.textContent !== t) s.textContent = t; };
+    const lab = (id, t) => { const el = this.btn[id].querySelector('small'); if (el && el.textContent !== t) el.textContent = t; };
     const dead = P.mode === 'dead';
     this.root.classList.toggle('menu', g.ui.menuOpen);
     show('atk', !dead && st !== 'helm' && st !== 'capstan');
@@ -142,14 +148,18 @@ export class TouchControls {
     show('jump', !dead && !st);
     show('reload', !dead && !st && P.item === 'pistol' && P.clip < 5);
     show('dive', P.mode === 'swim');
-    const prompt = P.prompt ? P.prompt.replace(/\[[^\]]+\]\s*/g, '').replace(/\s*·.*$/, '') : '';
-    show('use', !dead && (!!prompt || !!st));
-    lab('use', st ? (st === 'capstan' ? 'Raise (hold)' : 'Leave') : prompt.length > 22 ? prompt.slice(0, 21) + '…' : prompt);
     for (const id of ['anchor', 'trimL', 'trimR', 'auto']) show(id, st === 'helm');
     show('launch', st === 'cannon');
-    lab('anchor', 'Anchor'); lab('trimL', 'Trim'); lab('trimR', 'Trim'); lab('auto', 'Auto');
-    lab('launch', P.launchSelf ? 'Climb out' : 'Load me'); lab('jump', 'Jump'); lab('reload', 'Reload'); lab('dive', 'Dive');
-    const hint = st === 'helm' ? 'Stick: ↑↓ sails · ←→ steer' : st === 'cannon' ? 'Swipe to aim' : '';
+    lab('anchor', g.playerShip?.anchored ? 'Raise' : 'Drop'); lab('trimL', 'Trim'); lab('trimR', 'Trim'); lab('auto', 'Auto');
+    lab('launch', P.launchSelf ? 'Out' : 'Load me'); lab('jump', 'Jump'); lab('reload', 'Reload'); lab('dive', 'Dive');
+    // context action pill
+    const prompt = P.prompt ? P.prompt.replace(/\[[^\]]+\]\s*/g, '').replace(/\s*·.*$/, '') : '';
+    const useText = st ? (st === 'capstan' ? '✋ Hold to raise' : '✋ Leave') : prompt ? '✋ ' + prompt : '';
+    const u = this.btn.use;
+    u.hidden = dead || !useText;
+    if (u.textContent !== useText) u.textContent = useText;
+    const hint = st === 'helm' ? 'Stick ↑↓ sails · ←→ steer' : st === 'cannon' ? 'Swipe to aim' : '';
     if (this.ctx.textContent !== hint) this.ctx.textContent = hint;
+    if (P.mode !== 'foot' && P.mode !== 'swim') this.stickHint.hidden = true;
   }
 }

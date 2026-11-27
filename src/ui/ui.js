@@ -37,19 +37,19 @@ export class UI {
     this.root.innerHTML = `
     <div id="hud">
       <canvas id="compass" width="640" height="42"></canvas>
-      <div id="objective"></div>
-      <div id="topleft"><div id="gold">⛃ <b id="goldv">0</b></div><div class="mini" id="reps"></div><div class="mini" id="clock"></div></div>
-      <div id="tutbox" class="hidden"><h4 id="tuth"></h4><div id="tutt"></div></div>
-      <div id="toasts"></div>
+      <div id="lcol">
+        <div id="topleft"><span id="gold">⛃ <b id="goldv">0</b></span><span class="mini" id="reps"></span><span class="mini" id="clock"></span></div>
+        <div id="health"><div id="hpbar"><div id="hpfill"></div></div><div id="stock"></div></div>
+        <div id="goal" hidden><div id="goalh"></div><div id="goalt"></div><div id="goalk"></div></div>
+      </div>
+      <div id="rcol"><div id="shippanel" class="hidden"></div></div>
       <div id="banner"><h2 id="banh"></h2><p id="banp"></p></div>
       <div id="crosshair"></div><div id="hitmark"></div>
+      <div id="tgt" hidden><div id="tgta">▲</div><span id="tgtd"></span></div>
       <div id="prompt" class="hidden"></div>
       <div id="breath"><div></div></div>
-      <div id="dialog" class="hidden"><div class="who" id="dwho"></div><div id="dtxt"></div></div>
-      <div id="health"><div id="hpbar"><div id="hpfill"></div></div><div id="stock"></div></div>
-      <div id="itemname"></div>
+      <div id="toasts"></div>
       <div id="hotbar"></div>
-      <div id="shippanel" class="hidden"></div>
       <div id="vignette"></div><div id="underwater"></div><div id="fade"></div>
       <div id="deathmsg"></div>
     </div>
@@ -61,30 +61,42 @@ export class UI {
     $('ui').addEventListener('touchmove', (e) => { if (!this.menuOpen) e.preventDefault(); }, { passive: false });
     this.bannerT = 0; this.vig = 0; this.dialogT = 0;
     this.mapCanvas = null;
-    game.events.on('item', (it) => { const n = $('itemname'); n.textContent = ITEM_NAMES[it]; n.style.opacity = 1; clearTimeout(this._inT); this._inT = setTimeout(() => (n.style.opacity = 0), 1200); });
+    this.hl = { slot: null, btn: [] };
   }
 
   // ---------------------------------------------------------------- HUD
-  toast(msg, ms = 3200) {
+  toast(msg, ms = 3000) {
+    const box = $('toasts');
+    if (box.lastChild && box.lastChild.dataset.msg === msg) return;
     const t = h(`<div class="toast">${msg}</div>`);
-    $('toasts').appendChild(t);
-    while ($('toasts').children.length > 5) $('toasts').firstChild.remove();
-    setTimeout(() => { t.style.transition = 'opacity .5s'; t.style.opacity = 0; setTimeout(() => t.remove(), 500); }, ms);
+    t.dataset.msg = msg;
+    box.appendChild(t);
+    while (box.children.length > 2) box.firstChild.remove();
+    setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, ms);
   }
-  banner(title, sub = '', ms = 3800) {
+  banner(title, sub = '', ms = 3200) {
     $('banh').textContent = title; $('banp').textContent = sub;
     $('banner').style.opacity = 1;
     clearTimeout(this._bt); this._bt = setTimeout(() => ($('banner').style.opacity = 0), ms);
   }
-  say(who, text, ms = 5000) {
-    $('dwho').textContent = who; $('dtxt').innerHTML = text;
-    $('dialog').classList.remove('hidden');
-    clearTimeout(this._dt); this._dt = setTimeout(() => $('dialog').classList.add('hidden'), ms);
-    this.game.audio.play('click');
+  say(who, text, ms = 4000) { this.toast(`<b>${who}:</b> ${text}`, ms); }
+  // goal card: step label, one short line, key chips; hl = {slot, btn:[...]} to highlight
+  tutorial(step, goal, keys, hl) {
+    const card = $('goal');
+    this._tut = !!step;
+    if (!step) { card.hidden = true; this.setHighlight({}); return; }
+    card.hidden = false;
+    card.classList.remove('done');
+    $('goalh').textContent = 'Tutorial ' + step;
+    $('goalt').textContent = goal;
+    $('goalk').innerHTML = (keys || []).map((k) => `<span class="key">${k}</span>`).join('');
+    this.setHighlight(hl || {});
   }
-  tutorial(title, html) {
-    if (!title) { $('tutbox').classList.add('hidden'); return; }
-    $('tutbox').classList.remove('hidden'); $('tuth').textContent = title; $('tutt').innerHTML = html;
+  tutorialDone() { $('goal').classList.add('done'); }
+  setHighlight(hl) {
+    this.hl = { slot: hl.slot || null, btn: hl.btn || [] };
+    this.hotbar.querySelectorAll('.slot').forEach((el) => el.classList.toggle('hl', el.dataset.it === this.hl.slot && this.game.player.item !== this.hl.slot));
+    document.querySelectorAll('#touch [data-btn]').forEach((el) => el.classList.toggle('hl', this.hl.btn.includes(el.dataset.btn)));
   }
   damageFlash(a) { this.vig = Math.max(this.vig, 0.4 + a * 0.6); }
   hitMarker(kill) { const m = $('hitmark'); m.style.opacity = 1; m.style.filter = kill ? 'drop-shadow(0 0 4px red)' : ''; clearTimeout(this._hm); this._hm = setTimeout(() => (m.style.opacity = 0), 140); }
@@ -112,6 +124,7 @@ export class UI {
     }
     $('n_planks').textContent = P.stock.planks; $('n_banana').textContent = P.stock.food; $('n_pistol').textContent = P.clip;
     this.hotbar.style.opacity = P.carrying || P.mode === 'station' ? 0.35 : 1;
+    document.body.classList.toggle('station', P.mode === 'station');
     // prompt
     const pr = $('prompt');
     if (P.prompt && !this.menuOpen) { pr.classList.remove('hidden'); pr.innerHTML = P.prompt.replace(/\[([^\]]+)\]/g, '<span class="key">$1</span>'); } else pr.classList.add('hidden');
@@ -123,18 +136,82 @@ export class UI {
     $('underwater').style.opacity = g.underwater ? 1 : 0;
     const br = $('breath');
     if (P.underwaterTime > 3) { br.style.display = 'block'; br.firstChild.style.width = Math.max(0, 100 - P.underwaterTime / 25 * 100) + '%'; } else br.style.display = 'none';
-    // objective
-    const st = g.quests.step();
-    let obj = '';
-    if (g.tutorial && g.tutorial.active) obj = '';
-    else if (st) {
-      obj = '📜 ' + st.text;
-      if (st.kind === 'deliver' && st.deadline) { const rem = st.deadline - g.time; obj += rem > 0 ? ` <span style="color:#ffd77a">(${Math.floor(rem / 60)}:${Math.floor(rem % 60).toString().padStart(2, '0')})</span>` : ' <span style="color:#f88">(late)</span>'; if (st.deliveredN) obj += ` — ${st.deliveredN}/${st.cargo.length} delivered`; }
-    } else if (g.quests.event) obj = '☠ A fortress beacon burns over ' + g.quests.event.fort.name;
-    else if (S.tutorialDone) obj = '<span style="opacity:.75">Visit a trading company at an outpost to start a voyage.</span>';
-    if ($('objective').innerHTML !== obj) $('objective').innerHTML = obj;
+    // objective (voyage) in the goal card when the tutorial isn't running
+    if (!this._tut) {
+      const st = g.quests.step();
+      let obj = '', head = '';
+      if (st) {
+        head = '📜 ' + (g.quests.active?.title || 'Voyage');
+        obj = st.text;
+        if (st.kind === 'deliver' && st.deadline) { const rem = st.deadline - g.time; obj += rem > 0 ? ` (${Math.floor(rem / 60)}:${Math.floor(rem % 60).toString().padStart(2, '0')})` : ' (late)'; if (st.deliveredN) obj += ` ${st.deliveredN}/${st.cargo.length}`; }
+      } else if (g.quests.event) { head = '☠ Fortress'; obj = g.quests.event.fort.name; }
+      else if (S.tutorialDone && g.time < 600) { head = '⚓ Next'; obj = 'Get a voyage at an outpost stall'; }
+      const card = $('goal');
+      card.hidden = !obj;
+      if (obj && $('goalt').textContent !== obj) { $('goalh').textContent = head; $('goalt').textContent = obj; $('goalk').innerHTML = ''; }
+    }
+    // keep highlights in sync with the selected item
+    if (this.hl.slot) this.hotbar.querySelectorAll('.slot').forEach((el) => el.classList.toggle('hl', el.dataset.it === this.hl.slot && P.item !== this.hl.slot));
+    this._targetArrow();
     this._drawCompass();
     this._shipPanel();
+  }
+  // golden arrow over the current target + edge-of-screen pointer when it's off-screen
+  _targetArrow() {
+    const g = this.game;
+    const tg = (g.tutorial && g.tutorial.active ? g.tutorial.target() : null) || this._questPoint();
+    if (!this.marker) {
+      const m = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffd040, depthTest: false, transparent: true, opacity: 0.95 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 16), mat); cone.rotation.x = Math.PI; m.add(cone);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 10), mat); shaft.position.y = 0.85; m.add(shaft);
+      m.renderOrder = 50; cone.renderOrder = 50; shaft.renderOrder = 50;
+      g.scene.add(m);
+      this.marker = m;
+    }
+    const el = $('tgt');
+    if (!tg) { this.marker.visible = false; el.hidden = true; return; }
+    const p = tg.isVector3 ? tg.clone() : new THREE.Vector3(tg.x, tg.y ?? 2, tg.z);
+    if (!tg.isVector3 && tg.y === undefined) p.y = Math.max(2, g.world.terrainAt(p.x, p.z) + 3);
+    const cam = g.camera;
+    const dist = cam.position.distanceTo(p);
+    const s = Math.max(0.7, Math.min(14, dist * 0.06));
+    this.marker.visible = true;
+    this.marker.position.copy(p).add(new THREE.Vector3(0, 0.6 * s + Math.sin(g.time * 4) * 0.25 * s, 0));
+    this.marker.scale.setScalar(s);
+    this.marker.rotation.y = g.time * 2;
+    // screen projection
+    const v = p.clone().project(cam);
+    const behind = v.z > 1;
+    const W = innerWidth, H = innerHeight;
+    let x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
+    const m = 60;
+    const on = !behind && x > m && x < W - m && y > m && y < H - m;
+    el.hidden = false;
+    if (on) {
+      el.className = 'on';
+      el.style.left = x + 'px'; el.style.top = Math.max(m, y - 40) + 'px';
+      $('tgta').style.transform = 'rotate(180deg)';
+    } else {
+      if (behind) { x = W - x; y = H - y; }
+      // keep edge arrows in the open middle band, clear of the side columns and bottom controls
+      const lr = $('lcol').getBoundingClientRect(), rr = $('rcol').getBoundingClientRect();
+      const x0 = Math.min(W / 2 - 40, (lr.width ? lr.right : 0) + 28), x1 = Math.max(W / 2 + 40, (rr.width && rr.height ? rr.left : W) - 28);
+      const y0 = 70, y1 = H - (g.touch ? 130 : 100);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      let dx = x - cx, dy = y - cy;
+      if (behind && Math.abs(dy) < 1) dy = 1;
+      const k = Math.min((x1 - x0) / 2 / Math.max(1e-3, Math.abs(dx)), (y1 - y0) / 2 / Math.max(1e-3, Math.abs(dy)));
+      el.className = 'edge';
+      el.style.left = cx + dx * k + 'px'; el.style.top = cy + dy * k + 'px';
+      $('tgta').style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
+    }
+    $('tgtd').textContent = dist > 6 ? Math.round(dist) + 'm' : '';
+  }
+  _questPoint() {
+    const g = this.game, st = g.quests.step();
+    if (st && st.kind === 'dig' && !st.riddle) { const p = g.player.worldPos(new THREE.Vector3()); if (Math.hypot(p.x - st.x, p.z - st.z) < 220) return new THREE.Vector3(st.x, g.world.terrainAt(st.x, st.z) + 2.5, st.z); }
+    return null;
   }
   _drawCompass() {
     const g = this.game, c = this.compass, W = 640, H = 42;
@@ -196,7 +273,7 @@ export class UI {
         <div class="row"><span>Hold water</span><span id="sp_water"></span></div><div class="bar"><div id="sp_waterb" style="background:#3a9ac8"></div></div>
         <div class="row"><span id="sp_anchor"></span><span id="sp_holes"></span></div>
         <div class="row"><span id="sp_sup"></span></div>
-        <div id="sp_help" style="font-size:12px;opacity:.85;margin-top:4px"></div>`;
+        <div id="sp_help"></div>`;
       this._wc = $('windcanvas').getContext('2d');
     }
     $('sp_kn').textContent = kn.toFixed(1) + ' kn';
@@ -208,7 +285,7 @@ export class UI {
     $('sp_holes').innerHTML = s.holes.length ? `<span style="color:#ff8a6a">🕳 ${s.holes.length} hole${s.holes.length > 1 ? 's' : ''}!</span>` : '✓ Hull sound';
     $('sp_sup').textContent = `⚫ ${s.supplies.cannonballs}  🪵 ${s.supplies.planks}  🍌 ${s.supplies.food}`;
     if (atHelm && g.touch) $('sp_help').innerHTML = 'Stick ↑↓ sails · ←→ steer';
-    else $('sp_help').innerHTML = atHelm ? '<span class="key">A</span><span class="key">D</span> steer <span class="key">W</span><span class="key">S</span> sails <span class="key">Q</span><span class="key">R</span> trim <span class="key">T</span> auto-trim <span class="key">X</span> anchor <span class="key">E</span> leave' : '';
+    else $('sp_help').innerHTML = atHelm ? '<span class="key">A D</span> steer <span class="key">W S</span> sails <span class="key">X</span> anchor <span class="key">E</span> leave' : '';
     // wind dial: ship-relative
     const c = this._wc;
     c.clearRect(0, 0, 96, 96);
@@ -256,7 +333,7 @@ export class UI {
     const g = this.game;
     const s = g.settings;
     this.open(`<h1>⚓ Paused</h1>
-      <div><span class="btn" id="m_resume">Resume</span><span class="btn" id="m_log">Voyage Log</span><span class="btn" id="m_map">Map</span>${g.tutorial && g.tutorial.active ? '<span class="btn" id="m_skip">Skip Tutorial</span>' : ''}</div>
+      <div><span class="btn" id="m_resume">Resume</span><span class="btn" id="m_log">Voyage Log</span><span class="btn" id="m_map">Map</span><span class="btn" id="m_lantern">🏮 Lantern</span><span class="btn" id="m_dance">♪ Dance</span>${g.tutorial && g.tutorial.active ? '<span class="btn" id="m_skip">Skip Tutorial</span>' : ''}</div>
       <h3>Settings</h3>
       <table class="ctl">
       <tr><td>Master volume</td><td><input type="range" id="s_vol" min="0" max="1" step="0.05" value="${g.audio.vol.master}"></td></tr>
@@ -280,6 +357,8 @@ export class UI {
       <div style="margin-top:12px"><span class="btn" id="m_reset">Reset Progress</span></div>`);
     $('s_q').value = s.quality; $('s_diff').value = s.difficulty; $('s_aim').value = s.aimAssist ? '1' : '0'; $('s_inv').value = g.input.invertY ? '1' : '0';
     this.bind('#m_resume', () => this.close());
+    this.bind('#m_lantern', () => { g.player.lantern = !g.player.lantern; this.close(); });
+    this.bind('#m_dance', () => { this.close(); g.playEmote(['dance1', 'dance2', 'jig'][Math.floor(Math.random() * 3)]); });
     this.bind('#m_log', () => this.log());
     this.bind('#m_map', () => this.map());
     this.bind('#m_skip', () => { g.tutorial.skip(); this.close(); });

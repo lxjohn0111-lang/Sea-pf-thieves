@@ -25,12 +25,26 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
     canvas.addEventListener('mousedown', (e) => {
       if (this.touchMode) return;
-      if (!this.locked && this.enabled) this.lock();
+      if (!this.locked && this.enabled && !this.lockFailed) this.lock();
+      if (e.button === 0 && this.lockFailed && !this.locked) {
+        // drag-to-look mode: decide on release whether this was a click or a drag
+        this.drag = { moved: 0, t: performance.now(), held: false };
+        clearTimeout(this._holdT);
+        this._holdT = setTimeout(() => { if (this.drag && this.drag.moved < 8) { this.drag.held = true; this.mouse.left = true; this.mouse.leftPressed = true; } }, 260);
+        return;
+      }
       if (e.button === 0) { this.mouse.left = true; this.mouse.leftPressed = true; }
       if (e.button === 2) { this.mouse.right = true; this.mouse.rightPressed = true; }
     });
     addEventListener('mouseup', (e) => {
       if (this.touchMode) return;
+      if (e.button === 0 && this.drag) {
+        clearTimeout(this._holdT);
+        const d = this.drag; this.drag = null;
+        if (d.held) { this.mouse.left = false; this.mouse.leftReleased = true; }
+        else if (d.moved < 8) { this.mouse.left = true; this.mouse.leftPressed = true; this.mouse.leftReleased = true; this._clickPulse = 2; }
+        return;
+      }
       if (e.button === 0) { this.mouse.left = false; this.mouse.leftReleased = true; }
       if (e.button === 2) this.mouse.right = false;
     });
@@ -39,6 +53,8 @@ export class Input {
       if (this.touchMode) return;
       // without pointer lock, look while a mouse button is held (drag-to-look fallback)
       if (!this.locked && !(this.lockFailed && e.buttons)) return;
+      if (this.drag && !this.drag.held) this.drag.moved += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
+      if (this.drag && this.drag.held) return; // holding still = using the tool, not looking
       this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0;
     });
     addEventListener('wheel', (e) => { this.mouse.wheel += Math.sign(e.deltaY); }, { passive: true });
@@ -59,5 +75,6 @@ export class Input {
     this.pressed.clear(); this.released.clear();
     this.mouse.dx = this.mouse.dy = 0; this.mouse.wheel = 0;
     this.mouse.leftPressed = this.mouse.rightPressed = this.mouse.leftReleased = false;
+    if (this._clickPulse > 0 && --this._clickPulse === 0) this.mouse.left = false;
   }
 }

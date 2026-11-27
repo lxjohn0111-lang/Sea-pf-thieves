@@ -315,7 +315,8 @@ export class Player {
   _updateStation(dt) {
     const g = this.game, inp = g.input, st = this.station, s = st.ship;
     this.moveSpeed = 0;
-    if (s.sunk || (inp.hit('KeyE') && !this._justEntered) || inp.hit('KeyF') && st.type !== 'cannon') { this.exitStation(); return; }
+    const moving = inp.axis || inp.down('KeyW') || inp.down('KeyS') || inp.down('KeyA') || inp.down('KeyD');
+    if (s.sunk || (inp.hit('KeyE') && !this._justEntered && st.type !== 'capstan') || (inp.hit('KeyF') && st.type !== 'cannon') || (st.type === 'capstan' && moving)) { this.exitStation(); return; }
     this._justEntered = false;
     if (st.type === 'helm') {
       this.lpos.copy(s.ud.wheelPos);
