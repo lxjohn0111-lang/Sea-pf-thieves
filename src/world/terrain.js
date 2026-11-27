@@ -143,7 +143,9 @@ export function terrainMaterial(uniformsRef) {
         vec4 sp = vSplat;
         // break up blend edges with noise
         float bn = texture2D(tNoise, wuv * 0.02).r;
-        sp.y *= smoothstep(0.25, 0.6, sp.y + (bn - 0.5) * 0.5) * 1.3;
+        float g0 = sp.y;
+        sp.y = min(g0, g0 * smoothstep(0.2, 0.55, g0 + (bn - 0.5) * 0.5) * 1.3);
+        sp.w += g0 - sp.y;
         sp /= max(sp.x + sp.y + sp.z + sp.w, 1e-3);
         vec3 albedo = cs * sp.x + cg * sp.y + cr * sp.z + cd * sp.w;
         if (vAsh > 0.5) albedo = mix(albedo, texture2D(tAsh, wuv * 0.15).rgb, 0.65 * (1.0 - sp.x));

@@ -162,14 +162,14 @@ function terrainTex(kind, size = 512) {
     } else if (kind === 'grass') {
       const n = pfbm(u * 24, v * 24, 24, 4, seed), m = pfbm(u * 5, v * 5, 5, 3, seed + 1);
       const blade = hash2(x, y >> 1, seed);
-      c = mixc([70, 112, 40], [128, 150, 60], m).map((k) => k * (0.75 + n * 0.3 + blade * 0.15));
+      c = mixc([84, 122, 50], [136, 150, 70], m).map((k) => k * (0.78 + n * 0.3 + blade * 0.14));
       h = n * 0.6 + blade * 0.4;
     } else if (kind === 'rock' || kind === 'stone') {
       const w = worley(u * 8, v * 8, 8, seed);
       const n = pfbm(u * 16, v * 16, 16, 5, seed);
       const crack = clamp01((w[1] - w[0]) * 6);
-      const base = kind === 'rock' ? [128, 120, 108] : [150, 142, 128];
-      c = base.map((k) => k * (0.6 + n * 0.45) * (0.55 + crack * 0.45));
+      const base = kind === 'rock' ? [150, 142, 130] : [160, 152, 138];
+      c = base.map((k) => k * (0.68 + n * 0.4) * (0.62 + crack * 0.38));
       c = mixc(c, [92, 110, 70], clamp01(pfbm(u * 4, v * 4, 4, 3, seed + 2) - 0.6) * 1.4);
       h = n * 0.6 + crack * 0.4;
     } else if (kind === 'dirt') {
@@ -280,8 +280,8 @@ function leafTex(size = 256, col = [70, 120, 40]) {
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(size / 2, y);
-      ctx.quadraticCurveTo(size / 2 + s * len * 0.5, y + 4, size / 2 + s * len, y + 18 + t * 10);
-      ctx.quadraticCurveTo(size / 2 + s * len * 0.5, y + 10, size / 2, y + 6);
+      ctx.quadraticCurveTo(size / 2 + s * len * 0.5, y - 2, size / 2 + s * len, y + 18 + t * 10);
+      ctx.quadraticCurveTo(size / 2 + s * len * 0.5, y + 16, size / 2, y + 12);
       ctx.fill();
     }
   }
@@ -362,7 +362,7 @@ export function initTextures(progress = () => {}) {
     }],
     ['stone', () => { const r = bricks(); cache.bricks = toTex(r.c); cache.bricksN = toTex(normalFromHeight(r.H, 512, 512, 4), { srgb: false }); const t = thatch(); cache.thatch = toTex(t.c); const m = metal(); cache.metal = toTex(m.c); const ro = rope(); cache.rope = toTex(ro.c); }],
     ['water', () => { cache.waterN1 = toTex(waterNormal(512, 71, 6), { srgb: false }); cache.waterN2 = toTex(waterNormal(512, 73, 10), { srgb: false }); cache.foam = toTex(foam().c, { srgb: false }); cache.noise = toTex(noiseTex().c, { srgb: false }); }],
-    ['foliage', () => { cache.leaf = toTex(leafTex(), { repeat: false }); cache.leafDry = toTex(leafTex(256, [120, 130, 50]), { repeat: false }); cache.bush = toTex(bushTex(), { repeat: false }); cache.bushDark = toTex(bushTex(256, [38, 80, 34]), { repeat: false }); cache.grass = toTex(grassBlade(), { repeat: false }); }],
+    ['foliage', () => { cache.leaf = toTex(leafTex(), { repeat: false }); cache.leafDry = toTex(leafTex(256, [120, 130, 50]), { repeat: false }); cache.bush = toTex(bushTex(), { repeat: false }); cache.bushDark = toTex(bushTex(256, [38, 80, 34]), { repeat: false }); cache.grassBlade = toTex(grassBlade(), { repeat: false }); }],
     ['flags', () => { cache.flag = toTex(flagTex(), { repeat: false }); cache.flagRed = toTex(flagTex(256, '#7a1410', '#f2e6c8'), { repeat: false }); cache.flagTrade = toTex(flagTex(256, '#1d3f6b', '#e8d8a0', 'anchor'), { repeat: false }); }],
   ];
   return (async () => {

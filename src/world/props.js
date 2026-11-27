@@ -22,8 +22,8 @@ export function initMaterials() {
   M.thatch = std({ map: TEX.thatch, roughness: 1 });
   M.bark = std({ map: TEX.darkWood, normalMap: TEX.woodN, roughness: 0.95, color: 0xb8a088 });
   M.palmBark = std({ map: TEX.wood, normalMap: TEX.woodN, roughness: 0.95, color: 0xc8b090 });
-  M.leaf = std({ map: TEX.leaf, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 });
-  M.leafDry = std({ map: TEX.leafDry, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+  M.leaf = std({ map: TEX.leaf, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.75 });
+  M.leafDry = std({ map: TEX.leafDry, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.8 });
   M.bush = std({ map: TEX.bush, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
   M.bushDark = std({ map: TEX.bushDark, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 });
   M.glow = std({ color: 0xffc070, emissive: 0xffa040, emissiveIntensity: 2.2, roughness: 0.4 });
@@ -438,7 +438,7 @@ B.mushroom = () => build({ paint: [cyl(0.06, 0.08, 0.4, 6, [0, 0.2, 0])], redPai
 B.grassTuft = () => {
   const g = [];
   for (let i = 0; i < 3; i++) g.push(xf(new THREE.PlaneGeometry(0.9, 0.7), [0, 0.35, 0], [0, (i / 3) * Math.PI, 0]));
-  const mat = new THREE.MeshStandardMaterial({ map: TEX.grass, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  const mat = new THREE.MeshStandardMaterial({ map: TEX.grassBlade, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
   return [{ geometry: mergeGeometries(g.map(clean)), material: mat, name: 'grass' }];
 };
 B.wreck = () => {

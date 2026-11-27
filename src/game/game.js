@@ -625,8 +625,8 @@ export class Game {
       this.vm.update(dt, { item: P.item, carrying: !!P.carrying, station: P.station?.type, wheel: P.station?.ship?.wheelAngle, swimming: P.mode === 'swim', blocking: P.blocking, aiming: P.aiming, moveSpeed: P.moveSpeed || 0, mouseDX: this.input.mouse.dx, mouseDY: this.input.mouse.dy, pitch: P.pitch, lantern: P.lantern, bucketFull: P.bucketFull });
       this.vmPass.enabled = showVM;
       // player lantern light in world
-      if (!this.lanternLight) { this.lanternLight = new THREE.PointLight(0xffb060, 0, 16, 1.6); this.scene.add(this.lanternLight); }
-      this.lanternLight.intensity = P.lantern ? 6 : 0;
+      if (!this.lanternLight) { this.lanternLight = new THREE.PointLight(0xffc890, 0, 18, 1.4); this.scene.add(this.lanternLight); }
+      this.lanternLight.intensity = P.lantern ? 2.4 : 0;
       this.lanternLight.position.copy(cam.position).addScaledVector(this.cameraDir, 0.5).add(new THREE.Vector3(0, -0.3, 0));
       // audio
       this.audio.setListener(cam.position.x, cam.position.y, cam.position.z, Math.atan2(this.cameraDir.x, this.cameraDir.z));

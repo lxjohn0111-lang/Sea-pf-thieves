@@ -76,7 +76,7 @@ export class ViewModel {
     const P = this.game.player;
     const item = st.item;
     for (const k in this.items) this.items[k].visible = false;
-    this.lantern.intensity = st.lantern ? 2.2 : 0;
+    this.lantern.intensity = st.lantern ? 1.2 : 0;
     if (this.items.lantern) this.items.lantern.visible = !!st.lantern;
     // movement bob & sway
     const sp = st.moveSpeed;
