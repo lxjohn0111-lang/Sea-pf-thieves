@@ -110,10 +110,14 @@ export class Player {
   _moveInput() {
     const inp = this.game.input;
     let x = 0, z = 0;
-    if (inp.down('KeyW')) z += 1; if (inp.down('KeyS')) z -= 1;
-    if (inp.down('KeyA')) x += 1; if (inp.down('KeyD')) x -= 1;
+    if (inp.axis) { x = inp.axis.x; z = inp.axis.z; const m = Math.hypot(x, z) || 1; const k = inp.axis.mag / m; x *= k; z *= k; }
+    else {
+      if (inp.down('KeyW')) z += 1; if (inp.down('KeyS')) z -= 1;
+      if (inp.down('KeyA')) x += 1; if (inp.down('KeyD')) x -= 1;
+      const l0 = Math.hypot(x, z);
+      if (l0 > 0) { x /= l0; z /= l0; }
+    }
     const l = Math.hypot(x, z);
-    if (l > 0) { x /= l; z /= l; }
     if (this.drunk > 0.2) { const w = Math.sin(this.game.time * 1.3) * this.drunk * 0.6; const cx = x * Math.cos(w) - z * Math.sin(w); z = x * Math.sin(w) + z * Math.cos(w); x = cx; }
     return { x, z, any: l > 0 };
   }
@@ -122,7 +126,7 @@ export class Player {
     const g = this.game, inp = g.input;
     const mi = this._moveInput();
     const heavy = this.carrying && !LOOT[this.carrying.key].small;
-    const sprint = inp.down('ShiftLeft') && !heavy && mi.z > 0;
+    const sprint = inp.down('ShiftLeft') && !heavy && mi.z > 0.3;
     const speed = (sprint ? 6.6 : 4.3) * (heavy ? 0.78 : 1) * (this.aiming ? 0.55 : 1) * (this.blocking ? 0.6 : 1);
     const yaw = this.yaw;
     const sx = Math.sin(yaw), cz = Math.cos(yaw);

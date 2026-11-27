@@ -11,35 +11,52 @@ const txt = document.getElementById('loadtxt');
 const progress = (p, msg) => { fill.style.width = Math.round(p * 100) + '%'; if (msg) txt.textContent = msg; };
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
-async function boot() {
+async function boot(hot = {}) {
   progress(0.02, 'Charting the seas...');
   await initSDK();
   loadingStart();
   await frame();
-  await initTextures((p, name) => progress(0.04 + p * 0.24, 'Weaving sailcloth & sanding planks...'));
+  await initTextures((p) => progress(0.04 + p * 0.24, 'Weaving sailcloth & sanding planks...'));
   initMaterials();
   const canvas = document.getElementById('game');
   const input = new Input(canvas);
   const audio = new Audio();
   const game = new Game(canvas);
+  if (hot && hot.save) game.hotSave = hot.save;
   window.__game = game;
   await game.init(progress, input, audio);
+  // keep progress when the page is hot-reloaded
+  try { window.claude?.hot?.snapshot?.(() => { game.saveGame(); return { save: JSON.parse(JSON.stringify(game.save)) }; }); } catch (e) { /* not hosted */ }
   progress(1, 'Ready!');
   loadingStop();
   await frame();
   document.getElementById('loading').classList.add('hidden');
   const hint = document.getElementById('clickhint');
-  hint.classList.remove('hidden');
   const startAudio = () => { audio.init(); audio.resume(); };
-  addEventListener('pointerdown', startAudio, { once: false });
-  addEventListener('keydown', startAudio, { once: false });
-  input.onLockChange = (locked) => {
-    hint.classList.toggle('hidden', locked || game.ui.menuOpen);
-    if (!locked && !game.ui.menuOpen && game.player.mode !== 'dead') game.ui.pause();
-  };
-  hint.addEventListener('click', () => { input.lock(); startAudio(); });
+  addEventListener('pointerdown', startAudio);
+  addEventListener('keydown', startAudio);
+  if (game.touch) {
+    hint.classList.add('hidden');
+    // gentle nudge to play in landscape
+    const rot = document.getElementById('rotate');
+    const checkRot = () => { if (!rot.dataset.dismissed) rot.hidden = !(innerHeight > innerWidth * 1.1); };
+    rot.querySelector('button').addEventListener('click', () => { rot.dataset.dismissed = '1'; rot.hidden = true; });
+    addEventListener('resize', checkRot);
+    checkRot();
+  } else {
+    hint.classList.remove('hidden');
+    input.onLockChange = (locked) => {
+      hint.classList.toggle('hidden', locked || game.ui.menuOpen || input.lockFailed);
+      if (!locked && !game.ui.menuOpen && game.player.mode !== 'dead' && !input.lockFailed) game.ui.pause();
+    };
+    hint.addEventListener('click', () => {
+      input.lock(); startAudio();
+      // sandboxed frames may refuse pointer lock: fall back to drag-to-look
+      setTimeout(() => { if (!input.locked) { input.lockFailed = true; hint.classList.add('hidden'); game.ui.toast('Mouse capture unavailable here — hold a mouse button and drag to look.', 6000); } }, 600);
+    });
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { gameplayStop(); if (audio.ctx) audio.ctx.suspend(); }
+    if (document.hidden) { gameplayStop(); if (audio.ctx) audio.ctx.suspend(); game.saveGame(); }
     else { if (!game.ui.menuOpen) gameplayStart(); if (audio.ctx) audio.ctx.resume(); }
   });
   if (!game.save.tutorialDone) game.tutorial.start();
@@ -61,4 +78,6 @@ async function boot() {
   requestAnimationFrame(loop);
   window.__ready = true;
 }
-boot().catch((e) => { console.error(e); txt.textContent = 'Failed to load: ' + e.message; });
+const start = (data) => boot(data || {}).catch((e) => { console.error(e); txt.textContent = 'Failed to load: ' + e.message; });
+const hot = window.claude?.hot;
+if (hot && hot.ready) hot.ready(start); else start(hot?.data ?? {});

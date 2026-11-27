@@ -30,6 +30,7 @@ import { attachAccessories } from '../char/accessories.js';
 import { SKINS, skinById } from '../char/skins.js';
 import { TEX } from '../gfx/textures.js';
 import * as SDK from '../core/sdk.js';
+import { TouchControls } from '../core/touch.js';
 
 class Events {
   constructor() { this.m = new Map(); }
@@ -77,19 +78,26 @@ export class Game {
     this.cameraDir = new THREE.Vector3(0, 0, -1);
     this.paused = false;
     this.settings = Object.assign({ quality: 'high', difficulty: 'normal', fov: 75, aimAssist: true, autoCenter: false, vol: 0.8, music: 0.45, sens: 1, invertY: false }, SDK.loadData(SET_KEY) || {});
+    this.mobile = Game.isMobile();
     if (!SDK.loadData(SET_KEY)) this.settings.quality = this._guessQuality();
+    this.renderScale = 1; this.frameAvg = 16; this.resT = 0;
+  }
+  static isMobile() {
+    let coarse = false;
+    try { coarse = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { /* ignore */ }
+    return coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   }
   _guessQuality() {
-    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
     const cores = navigator.hardwareConcurrency || 4;
-    return mobile ? 'low' : cores >= 8 ? 'high' : 'medium';
+    return this.mobile ? 'low' : cores >= 8 ? 'high' : 'medium';
   }
 
   async init(progress, input, audio) {
     this.input = input;
     this.audio = audio;
     audio.vol.master = this.settings.vol; audio.vol.music = this.settings.music;
-    input.sensitivity = this.settings.sens; input.invertY = this.settings.invertY;
+    input.sensitivity = this.settings.sens; input.invertY = this.settings.invertY; input.touchSens = this.settings.touchSens || 1;
+    input.touchMode = this.mobile;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -102,7 +110,7 @@ export class Game {
     this.sky.onLightning = () => setTimeout(() => this.audio.play('thunder'), 300 + Math.random() * 1500);
     this.ocean = new Ocean(this.scene, this.sky, this.settings.quality);
     this.envUniforms = { uTime: { value: 0 } };
-    this.world = new World(this.scene, this.envUniforms);
+    this.world = new World(this.scene, this.envUniforms, this.settings.quality === 'low');
     this.world.build((p) => progress(0.3 + p * 0.35, 'Raising islands from the deep...'));
     this.ocean.setDepthTexture(this.world.depthTex);
     waveState.depthAt = (x, z) => this.world.depthAt(x, z);
@@ -119,7 +127,7 @@ export class Game {
     this.tutorial = new Tutorial(this);
     this.creatures = new Creatures(this);
     // save
-    this.save = Object.assign(defaultSave(), SDK.loadData(SAVE_KEY) || {});
+    this.save = Object.assign(defaultSave(), this.hotSave || SDK.loadData(SAVE_KEY) || {});
     this.stats = this.save.stats;
     this.player.maxHp = 100 + (this.save.hpLvl || 0) * 25; this.player.hp = this.player.maxHp;
     if (this.save.playerStock) Object.assign(this.player.stock, this.save.playerStock);
@@ -129,7 +137,10 @@ export class Game {
     addEventListener('resize', () => this.resize());
     this.resize();
     // vendors
-    for (const spot of this.world.npcSpots) this.npcs.spawnVendor(spot);
+    // vendors appear when their outpost comes into range (see _vendorStream)
+    this.vendorsSpawned = new Set();
+    this._vendorStream(true);
+    if (this.mobile) { this.touch = new TouchControls(this, input); document.body.classList.add('touch'); }
     // player ship at the starter outpost
     const start = this.world.islands[0];
     this.spawnPlayerShip(start);
@@ -190,7 +201,9 @@ export class Game {
   applyQuality() {
     const q = this.settings.quality;
     const r = this.renderer;
-    r.setPixelRatio(q === 'high' ? Math.min(devicePixelRatio, 1.5) : q === 'medium' ? Math.min(devicePixelRatio, 1) : 0.7);
+    this.basePR = q === 'high' ? Math.min(devicePixelRatio, 1.5) : q === 'medium' ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1) * 0.75;
+    r.setPixelRatio(this.basePR * this.renderScale);
+    this.composer?.setPixelRatio?.(this.basePR * this.renderScale);
     r.shadowMap.enabled = q !== 'low';
     this.sky.sun.castShadow = q !== 'low';
     const ms = q === 'high' ? 2048 : 1024;
@@ -210,7 +223,7 @@ export class Game {
   // ---------------------------------------------------------------- player character
   async loadPlayerSkin(id) {
     const spec = skinById(id);
-    const data = await charFactory().get(spec, 0, 10);
+    const data = await charFactory().get(spec, this.mobile || this.settings.quality === 'low' ? 1 : 0, 10);
     if (this.body) this.scene.remove(this.body.root);
     const ch = createCharacter(data);
     attachAccessories(ch, spec);
@@ -552,8 +565,33 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- loop
+  _vendorStream(first = false) {
+    const p = this.player.worldPos(new THREE.Vector3());
+    for (const O of this.world.outposts) {
+      if (this.vendorsSpawned.has(O.id)) continue;
+      if (!first && Math.hypot(O.x - p.x, O.z - p.z) > 900) continue;
+      if (first && O.id !== 0) continue;
+      this.vendorsSpawned.add(O.id);
+      for (const spot of this.world.npcSpots) if (spot.island === O) this.npcs.spawnVendor(spot);
+    }
+  }
+  // adaptive resolution: keep the frame rate smooth on weaker GPUs
+  _dynRes(dt) {
+    this.frameAvg += (dt * 1000 - this.frameAvg) * 0.05;
+    this.resT += dt;
+    if (this.resT < 2) return;
+    this.resT = 0;
+    const target = this.mobile ? 33 : 20;
+    let s = this.renderScale;
+    if (this.frameAvg > target * 1.15 && s > 0.55) s = Math.max(0.55, s - 0.1);
+    else if (this.frameAvg < target * 0.7 && s < 1) s = Math.min(1, s + 0.05);
+    if (s !== this.renderScale) { this.renderScale = s; this.renderer.setPixelRatio(this.basePR * s); this.composer.setPixelRatio(this.basePR * s); this.resize(); }
+  }
   update(dt) {
     const inp = this.input;
+    if (this.touch) this.touch.apply();
+    this.vendT = (this.vendT || 0) - dt;
+    if (this.vendT < 0) { this.vendT = 1; this._vendorStream(); }
     if (this.adPause) { inp.endFrame(); return; }
     // global keys
     if (inp.hit('Escape') && this.ui.menuOpen) this.ui.close();
@@ -588,7 +626,9 @@ export class Game {
   render(dt) {
     this.prepare(dt);
     this.audio.updateMusic();
+    if (this.touch) this.touch.update();
     this.composer.render(dt);
+    this._dynRes(dt);
   }
   prepare(dt) {
     const cam = this.camera;

@@ -9,27 +9,61 @@ class CharFactory {
     this.pending = new Map();
     this.cache = new Map();
     this.nextId = 1;
-    for (let i = 0; i < n; i++) {
-      const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-      w.busy = false;
-      w.onmessage = (e) => {
-        const { id, r, error } = e.data;
-        const p = this.pending.get(id);
-        this.pending.delete(id);
+    this.mainThread = false; // fallback when workers are unavailable (sandboxed pages)
+    this.anyWorked = false;
+    try {
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
         w.busy = false;
-        if (error) { console.error('char gen error', error); p.reject(error); } else p.resolve(r);
-        this._pump();
-      };
-      this.workers.push(w);
-    }
+        w.onmessage = (e) => {
+          const { id, r, error } = e.data;
+          this.anyWorked = true;
+          const p = this.pending.get(id);
+          this.pending.delete(id);
+          w.busy = false; w.job = null;
+          if (p) { if (error) { console.error('char gen error', error); p.reject(error); } else p.resolve(r); }
+          this._pump();
+        };
+        w.onerror = (e) => { e.preventDefault?.(); this._workerFailed(w); };
+        this.workers.push(w);
+      }
+    } catch (e) { this.mainThread = true; }
+    // if nothing comes back for a long time, assume workers are blocked
+    this._watch = setTimeout(() => { if (!this.anyWorked && this.pending.size) this._goMain(); }, 20000);
   }
-  _pump() {
-    for (const w of this.workers) {
-      if (w.busy || !this.queue.length) continue;
-      // highest priority first
+  _workerFailed(w) {
+    const job = w.job;
+    w.dead = true; w.busy = false;
+    if (job) { this.pending.delete(job.id); this.queue.unshift(job); }
+    if (this.workers.every((x) => x.dead)) this._goMain(); else this._pump();
+  }
+  _goMain() {
+    if (this.mainThread) return;
+    this.mainThread = true;
+    for (const w of this.workers) { try { w.terminate(); } catch (e) { /* ignore */ } }
+    for (const job of this.pending.values()) this.queue.unshift(job);
+    this.pending.clear();
+    this._pump();
+  }
+  async _runMain() {
+    if (this._mainBusy) return;
+    this._mainBusy = true;
+    const { generateCharacter } = await import('./generate.js');
+    while (this.queue.length) {
       this.queue.sort((a, b) => b.prio - a.prio);
       const job = this.queue.shift();
-      w.busy = true;
+      await new Promise((r) => setTimeout(r, 0));
+      try { job.resolve(generateCharacter(job.spec)); } catch (e) { job.reject(e); }
+    }
+    this._mainBusy = false;
+  }
+  _pump() {
+    if (this.mainThread) { this._runMain(); return; }
+    for (const w of this.workers) {
+      if (w.dead || w.busy || !this.queue.length) continue;
+      this.queue.sort((a, b) => b.prio - a.prio);
+      const job = this.queue.shift();
+      w.busy = true; w.job = job;
       this.pending.set(job.id, job);
       w.postMessage({ id: job.id, spec: job.spec });
     }

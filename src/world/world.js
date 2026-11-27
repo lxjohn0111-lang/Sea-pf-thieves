@@ -57,8 +57,9 @@ const DEFAULT_COL = {
 };
 
 export class World {
-  constructor(scene, envUniforms) {
+  constructor(scene, envUniforms, lowDetail = false) {
     this.scene = scene;
+    this.lowDetail = lowDetail;
     this.env = envUniforms;
     this.islands = ISLANDS.map(([name, x, z, r, type, peak, extra], i) => Object.assign({ id: i, name, x, z, r, type, peak, seed: 1000 + i * 37, rough: type === 'rocky' ? 1.3 : 1, flats: [], placements: [], landmarks: [], loaded: 0, discovered: i === 0 }, extra));
     this.terrainMat = terrainMaterial(envUniforms);
@@ -490,22 +491,23 @@ export class World {
     for (const I of this.islands) {
       const d = Math.hypot(cx - I.x, cz - I.z) - I.r;
       // high detail terrain + props
-      if (d < 520 && !I.hi) {
-        I.hi = buildTerrainMesh(I, Math.min(260, Math.round(I.r * 2.9 / 1.5)), this.terrainMat);
+      const near = this.lowDetail ? 380 : 520;
+      if (d < near && !I.hi) {
+        I.hi = buildTerrainMesh(I, Math.min(this.lowDetail ? 140 : 260, Math.round(I.r * 2.9 / (this.lowDetail ? 2.6 : 1.5))), this.terrainMat);
         this.root.add(I.hi);
         I.low.visible = false;
         I.props = this._instantiate(I);
         this.root.add(I.props);
         return; // one heavy build per frame
-      } else if (d > 640 && I.hi) {
+      } else if (d > near + 120 && I.hi) {
         this.root.remove(I.hi); I.hi.geometry.dispose(); I.hi = null;
         this.root.remove(I.props);
         I.props.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
         I.props = null;
         I.low.visible = true;
       }
-      if (I.grassMesh) I.grassMesh.visible = d < 140;
-      if (I.props) I.props.visible = d < 600;
+      if (I.grassMesh) I.grassMesh.visible = d < (this.lowDetail ? 50 : 140);
+      if (I.props) I.props.visible = d < (this.lowDetail ? 460 : 600);
     }
   }
 

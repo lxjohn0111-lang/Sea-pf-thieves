@@ -49,7 +49,7 @@ export class NPCManager {
     const spec = skinById(skinId);
     const n = { type: 'vendor', role: spot.role, pos: new THREE.Vector3(spot.x, spot.y, spot.z), yaw: spot.rot, hp: 999, alive: true, ready: false, island: spot.island };
     this.list.push(n);
-    this._make(spec).then((ch) => {
+    this._make(spec, this.game.settings.quality === 'low' ? 2 : 1).then((ch) => {
       n.ch = ch; n.ready = true; this.game.scene.add(ch.root);
       ch.anim.play(Math.random() < 0.5 ? 'crossed' : 'lean');
       this._place(n);

@@ -27,6 +27,11 @@ Sail your own ship across about 30 islands. Dig up buried treasure, hunt cursed 
 | V / L / G | Third person / lantern / emote |
 | M / Tab / Esc | Map / captain's log / pause |
 
+## Mobile
+Phones and tablets get touch controls automatically: a floating move stick on the left (push it fully to run), swipe on the right to look, and buttons for attack/use, aim/block, jump and context actions such as Take the wheel or Pick up. The helm and cannons get their own buttons. A top bar holds map, log, view, lantern, emote and fullscreen, and you tap the hotbar to switch tools. The HUD reflows for small screens and safe areas, and the game asks for landscape.
+
+Touch devices default to the Low preset: no shadows or bloom, lighter terrain and grass, lower-detail characters, and vendors that load only near their outpost. All presets use adaptive resolution, which drops render scale when the frame rate dips.
+
 ## Running locally
 The game uses ES modules and web workers, so it must be served over HTTP:
 ```
@@ -40,3 +45,5 @@ python3 -m http.server 8080
 - Run `./build.sh` to produce `plunder-tides.zip`, ready to upload with `index.html` at the root.
 
 The `test/` folder contains development preview pages and isn't needed in the upload.
+
+`./build-artifact.sh` makes a copy for hosting as a claude.ai artifact (page body only, no third-party SDK script).

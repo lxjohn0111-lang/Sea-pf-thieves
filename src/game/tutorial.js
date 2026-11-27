@@ -4,6 +4,24 @@ import { propMesh } from '../world/props.js';
 import { waterHeight } from '../gfx/waves.js';
 
 const K = (k) => `<span class="key">${k}</span>`;
+const B = (k) => `<span class="key">${k}</span>`;
+// step texts for touch screens
+const TOUCH = {
+  'Ahoy, Sailor!': 'Swipe on the right side of the screen to look around.',
+  'Find Your Legs': `Use the <b>stick</b> (touch the left side) to walk to the <b>old well</b>. Push it all the way to run. Follow the golden compass marker.`,
+  'Hop to It': `Tap ${B('⤒ Jump')}.`,
+  'Steel Yourself': `Tap the cutlass in the hotbar, then ${B('⚔ Attack')} to swing. Hold ${B('◎ Block')} to block.<br>Destroy the <b>3 training dummies</b>.`,
+  'Powder & Shot': `Tap the flintlock in the hotbar. Hold ${B('◎ Aim')}, tap ${B('⚔ Shoot')}.<br>Shoot the <b>3 bottles</b> on the crates.`,
+  'All Aboard!': `Walk down the <b>dock</b> and onto your sloop's deck.`,
+  'Weigh Anchor': `Go to the <b>capstan</b> at the front of the ship and hold ${B('✋ Raise')}.`,
+  'Take the Helm': `Walk to the <b>wheel</b> and tap ${B('✋')}.<br>Push the stick <b>up</b> to lower the sails, left/right to steer.`,
+  'Make Way': `Sail to the <b>red buoy</b> (compass marker). ${B('⟲')} ${B('⟳')} trim the sails, ${B('A')} auto-trims, ${B('⚓')} drops anchor.`,
+  'Fire in the Hole!': `Tap ${B('✋ Leave')}, walk to a <b>cannon</b>, tap ${B('✋')}.<br>Swipe to aim, ${B('⚔ Fire')}. Sink the <b>3 barrels</b>.`,
+  'Springing a Leak': `Go down the hatch into the <b>hold</b>. Pick the planks in the hotbar and hold ${B('⚔ Repair')} while looking at the hole.`,
+  'Bail Out': `Pick the bucket. Stand in the water and tap ${B('⚔ Bail')} to scoop, then tap again to throw it out.`,
+  'X Marks the Spot': `Sail to <b>Gull's Rest</b>, drop anchor ${B('⚓')}, swim ashore, pick the shovel and dig ${B('⚔')} at the <b>X</b> (${B('🗺')} map).`,
+  'Cash In': `Carry the chest back (${B('✋')} pick up), sail home to <b>Driftwood Landing</b> and sell it to the <b>Gilded Compact</b>.`,
+};
 
 export class Tutorial {
   constructor(game) {
@@ -28,7 +46,7 @@ export class Tutorial {
     this.steps = this._steps(at);
     this.next();
   }
-  say(t, ms = 6500) { this.game.ui.say('Old Barnacle', t, ms); }
+  say(t, ms = 6500) { if (this.game.touch) t = t.replace(/Hold Shift if ye fancy runnin'\./, 'Push the stick all the way if ye fancy runnin\'.').replace(/Shift/g, 'the stick'); this.game.ui.say('Old Barnacle', t, ms); }
   target() { const s = this.steps?.[this.i]; return this.active && s && s.target ? s.target() : null; }
   next() {
     const g = this.game;
@@ -37,7 +55,8 @@ export class Tutorial {
     this.acc = 0;
     if (this.i >= this.steps.length) return this.finish();
     const s = this.cur = this.steps[this.i];
-    g.ui.tutorial(`${s.title}  (${this.i + 1}/${this.steps.length})`, s.html);
+    const html = g.touch && TOUCH[s.title] ? TOUCH[s.title] : s.html;
+    g.ui.tutorial(`${s.title}  (${this.i + 1}/${this.steps.length})`, html);
     if (s.say) this.say(s.say);
     if (s.enter) s.enter();
     g.audio.play('click');

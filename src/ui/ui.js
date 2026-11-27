@@ -57,6 +57,8 @@ export class UI {
     this.hotbar = $('hotbar');
     this.hotbar.innerHTML = ITEMS.map((it, i) => `<div class="slot" data-it="${it}"><span class="k">${i + 1}</span>${ICON[it]}<span class="n" id="n_${it}"></span></div>`).join('');
     this.compass = $('compass').getContext('2d');
+    this.hotbar.querySelectorAll('.slot').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!game.player.carrying && game.player.mode !== 'station') game.player.selectItem(el.dataset.it); }));
+    $('ui').addEventListener('touchmove', (e) => { if (!this.menuOpen) e.preventDefault(); }, { passive: false });
     this.bannerT = 0; this.vig = 0; this.dialogT = 0;
     this.mapCanvas = null;
     game.events.on('item', (it) => { const n = $('itemname'); n.textContent = ITEM_NAMES[it]; n.style.opacity = 1; clearTimeout(this._inT); this._inT = setTimeout(() => (n.style.opacity = 0), 1200); });
@@ -181,7 +183,9 @@ export class UI {
   _shipPanel() {
     const g = this.game, P = g.player, el = $('shippanel');
     const s = P.ship || (P.station && P.station.ship);
-    if (!s || s !== g.playerShip) { el.classList.add('hidden'); return; }
+    const show = !!s && s === g.playerShip;
+    document.body.classList.toggle('aboard', show);
+    if (!show) { el.classList.add('hidden'); return; }
     el.classList.remove('hidden');
     const kn = Math.abs(s.speed) * 1.94;
     const atHelm = P.station?.type === 'helm';
@@ -203,7 +207,8 @@ export class UI {
     $('sp_anchor').textContent = s.raisingAnchor ? '⚓ Raising...' : s.anchored ? '⚓ Anchored' : '⚓ Up';
     $('sp_holes').innerHTML = s.holes.length ? `<span style="color:#ff8a6a">🕳 ${s.holes.length} hole${s.holes.length > 1 ? 's' : ''}!</span>` : '✓ Hull sound';
     $('sp_sup').textContent = `⚫ ${s.supplies.cannonballs}  🪵 ${s.supplies.planks}  🍌 ${s.supplies.food}`;
-    $('sp_help').innerHTML = atHelm ? '<span class="key">A</span><span class="key">D</span> steer <span class="key">W</span><span class="key">S</span> sails <span class="key">Q</span><span class="key">R</span> trim <span class="key">T</span> auto-trim <span class="key">X</span> anchor <span class="key">E</span> leave' : '';
+    if (atHelm && g.touch) $('sp_help').innerHTML = 'Stick ↑↓ sails · ←→ steer';
+    else $('sp_help').innerHTML = atHelm ? '<span class="key">A</span><span class="key">D</span> steer <span class="key">W</span><span class="key">S</span> sails <span class="key">Q</span><span class="key">R</span> trim <span class="key">T</span> auto-trim <span class="key">X</span> anchor <span class="key">E</span> leave' : '';
     // wind dial: ship-relative
     const c = this._wc;
     c.clearRect(0, 0, 96, 96);
@@ -243,7 +248,7 @@ export class UI {
     if (this._onClose) this._onClose();
     this.game.onMenu(false);
     this.game.input.lock();
-    setTimeout(() => { if (!this.game.input.locked && !this.menuOpen) document.getElementById('clickhint')?.classList.remove('hidden'); }, 400);
+    if (!this.game.touch) setTimeout(() => { if (!this.game.input.locked && !this.menuOpen) document.getElementById('clickhint')?.classList.remove('hidden'); }, 400);
   }
   bind(sel, fn) { const m = $('menu'); m.querySelectorAll(sel).forEach((el) => el.addEventListener('click', (e) => { this.game.audio.play('click'); fn(el, e); })); }
 
@@ -258,13 +263,15 @@ export class UI {
       <tr><td>Music volume</td><td><input type="range" id="s_mus" min="0" max="1" step="0.05" value="${g.audio.vol.music}"></td></tr>
       <tr><td>Mouse sensitivity</td><td><input type="range" id="s_sens" min="0.3" max="2.5" step="0.05" value="${g.input.sensitivity}"></td></tr>
       <tr><td>Field of view</td><td><input type="range" id="s_fov" min="60" max="100" step="1" value="${s.fov}"></td></tr>
+      <tr><td>${g.touch ? 'Look sensitivity (touch)' : ''}</td><td>${g.touch ? `<input type="range" id="s_tsens" min="0.4" max="2.5" step="0.05" value="${g.input.touchSens}">` : ''}</td></tr>
       <tr><td>Graphics quality</td><td><select id="s_q"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></td></tr>
       <tr><td>Difficulty</td><td><select id="s_diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></td></tr>
       <tr><td>Cannon aim guide</td><td><select id="s_aim"><option value="1">Always</option><option value="0">Only while aiming (RMB)</option></select></td></tr>
       <tr><td>Invert mouse Y</td><td><select id="s_inv"><option value="0">No</option><option value="1">Yes</option></select></td></tr>
       </table>
       <h3>Controls</h3>
-      <table class="ctl">
+      ${g.touch ? `<table class="ctl"><tr><td>Left side: move stick (push fully to run)</td><td>Right side: swipe to look</td></tr><tr><td><span class="key">⚔</span> attack / use tool</td><td><span class="key">◎</span> aim / block</td></tr><tr><td><span class="key">✋</span> interact (label shows what)</td><td>Tap hotbar to switch tools</td></tr><tr><td>At the wheel: stick ↑↓ sails, ←→ steer</td><td>Top bar: map, log, view, lantern, dance, fullscreen</td></tr></table>` : ''}
+      <table class="ctl"${g.touch ? ' hidden' : ''}>
       <tr><td><span class="key">W A S D</span> Move</td><td><span class="key">Shift</span> Sprint</td><td><span class="key">Space</span> Jump</td></tr>
       <tr><td><span class="key">E</span> Interact / pick up</td><td><span class="key">1</span>–<span class="key">7</span> Tools</td><td><span class="key">LMB</span>/<span class="key">RMB</span> Use / aim / block</td></tr>
       <tr><td><span class="key">V</span> Third person</td><td><span class="key">L</span> Lantern</td><td><span class="key">M</span> Map &nbsp;<span class="key">Tab</span> Log</td></tr>
@@ -276,12 +283,13 @@ export class UI {
     this.bind('#m_log', () => this.log());
     this.bind('#m_map', () => this.map());
     this.bind('#m_skip', () => { g.tutorial.skip(); this.close(); });
-    this.bind('#m_reset', () => { if (confirm('Erase all progress and start over?')) g.resetSave(); });
+    this.bind('#m_reset', (el) => { if (el.dataset.armed) g.resetSave(); else { el.dataset.armed = '1'; el.textContent = 'Tap again to erase ALL progress'; el.style.borderColor = '#e05040'; } });
     const on = (id, fn) => $(id).addEventListener('input', (e) => fn(e.target.value));
     on('s_vol', (v) => { g.audio.vol.master = +v; g.audio._applyVol(); g.saveSettings(); });
     on('s_mus', (v) => { g.audio.vol.music = +v; g.audio._applyVol(); g.saveSettings(); });
     on('s_sens', (v) => { g.input.sensitivity = +v; g.saveSettings(); });
     on('s_fov', (v) => { s.fov = +v; g.saveSettings(); });
+    if ($('s_tsens')) on('s_tsens', (v) => { g.input.touchSens = +v; s.touchSens = +v; g.saveSettings(); });
     $('s_q').addEventListener('change', (e) => { s.quality = e.target.value; g.applyQuality(); g.saveSettings(); });
     $('s_diff').addEventListener('change', (e) => { s.difficulty = e.target.value; g.saveSettings(); });
     $('s_aim').addEventListener('change', (e) => { s.aimAssist = e.target.value === '1'; g.saveSettings(); });
