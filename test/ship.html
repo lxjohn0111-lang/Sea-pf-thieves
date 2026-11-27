@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ship Test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { initTextures } from '../src/gfx/textures.js';
+import { initMaterials } from '../src/world/props.js';
+import { Sky } from '../src/gfx/sky.js';
+import { Ocean } from '../src/gfx/water.js';
+import { buildShipModel } from '../src/ship/shipmodel.js';
+const q = new URLSearchParams(location.search);
+initTextures(); initMaterials();
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 8000);
+const sky = new Sky(scene); sky.setTimeOfDay(+(q.get('tod') || 0.38));
+const ocean = new Ocean(scene, sky);
+const ship = buildShipModel(q.get('cls') || 'sloop', { sail: q.get('sail') || 'plain', hull: q.get('hull') || 'default' });
+scene.add(ship);
+const cp = (q.get('cam') || '22,9,26').split(',').map(Number);
+const lt = (q.get('look') || '0,4,0').split(',').map(Number);
+cam.position.set(...cp); cam.lookAt(...lt);
+sky.update(0, new THREE.Vector3(0,0,0));
+ocean.update(5, cam, 0.7, sky);
+for (const m of ship.userData.mastObjs) for (const s of m.sails) { s.material.userData.uniforms.uFill.value = 1; }
+r.render(scene, cam);
+window.__ready = true;
+</script></body></html>

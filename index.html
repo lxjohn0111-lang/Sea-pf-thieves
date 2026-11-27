@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Plunder Tides</title>
+<meta name="description" content="Plunder Tides — a first-person pirate adventure on the open sea. Sail, fight, dig for treasure and become a Legend of the Tides.">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="clickhint" class="hidden" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;padding:14px 26px;border:2px solid #b8893c;border-radius:10px;background:rgba(20,12,4,.8);color:#f6e7c4;font-family:Georgia,serif;font-size:20px;cursor:pointer">⚓ Click to take control</div>
+<div id="loading">
+  <h1>Plunder Tides</h1>
+  <div class="sub">Sail · Plunder · Become a Legend</div>
+  <div id="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtxt">Loading...</div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ocean Test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { initTextures } from '../src/gfx/textures.js';
+import { Sky } from '../src/gfx/sky.js';
+import { Ocean } from '../src/gfx/water.js';
+import { waveState } from '../src/gfx/waves.js';
+const q = new URLSearchParams(location.search);
+initTextures();
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 8000);
+cam.position.set(0, +(q.get('h') || 4), 0); cam.lookAt(+(q.get('lx')||40), +(q.get('ly')||1), +(q.get('lz')||-60));
+const sky = new Sky(scene); sky.setTimeOfDay(+(q.get('tod') || 0.4)); sky.storm = +(q.get('storm') || 0);
+const ocean = new Ocean(scene, sky);
+const t = +(q.get('t') || 10);
+sky.update(0, cam.position);
+waveState.scale = q.get("ws") !== null ? +q.get("ws") : 1 + sky.storm * 1.3;
+ocean.update(t, cam, waveState.scale, sky);
+r.render(scene, cam);
+window.__ready = true;
+</script></body></html>

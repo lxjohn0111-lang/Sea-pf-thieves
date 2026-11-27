@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Char Test</title>
+<style>html,body{margin:0;background:#123;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { charFactory, createCharacter } from '../src/char/rig.js';
+import { attachAccessories } from '../src/char/accessories.js';
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(W, H); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1d4a55);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+const q = new URLSearchParams(location.search);
+const zoom = q.get('zoom');
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x40352a, 1.1));
+const sun = new THREE.DirectionalLight(0xfff0d8, 2.6); sun.position.set(3, 6, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 4, bottom: -1 }); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x9fd0ff, 0.6); fill.position.set(-4, 2, -3); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x2a5560, roughness: 0.9 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const mod = await import('../src/char/skins.js').catch(() => null);
+let specs = mod ? mod.SKINS : [];
+const off = +(q.get('off') || 0); specs = specs.slice(off);
+const pick = q.get('ids') ? q.get('ids').split(',') : null;
+if (pick) specs = specs.filter((s) => pick.includes(s.id));
+const n = Math.min(specs.length, +(q.get('n') || 7));
+const lod = +(q.get('lod') || 0);
+const pose = q.get('pose');
+const animMod = pose ? await import('../src/char/anim.js') : null;
+const chars = [];
+for (let i = 0; i < n; i++) {
+  const d = await charFactory().get(specs[i], lod);
+  const c = createCharacter(d);
+  attachAccessories(c, specs[i]);
+  c.root.position.x = (i - (n - 1) / 2) * 0.95;
+  c.root.rotation.y = q.get('rot') ? +q.get('rot') : 0;
+  scene.add(c.root);
+  chars.push(c);
+  if (animMod) { c.anim = new animMod.Animator(c); }
+}
+if (zoom) { cam.position.set(0, 1.62, 1.1); cam.lookAt(0, 1.62, 0); cam.fov = 22; cam.updateProjectionMatrix(); }
+else if (q.get('hands')) { cam.position.set(0.9, 0.95, 0.9); cam.lookAt(0.33, 0.85, 0.05); cam.fov = 20; cam.updateProjectionMatrix(); }
+else { cam.position.set(0, 1.25, Math.max(5, n * 1.25)); cam.lookAt(0, 0.95, 0); }
+let t = +(q.get('t') || 0.6);
+if (animMod) for (const c of chars) { if (pose === 'walk') c.anim.setLoco(1.6, true); else if (pose === 'run') c.anim.setLoco(5, true); else if (pose) c.anim.play(pose, { loop: true }); for (let k = 0; k < 40; k++) c.anim.update(t / 40); }
+r.render(scene, cam);
+window.__ready = true;
+</script></body></html>
