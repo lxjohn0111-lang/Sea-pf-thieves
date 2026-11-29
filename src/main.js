@@ -49,10 +49,11 @@ async function boot(hot = {}) {
       hint.classList.toggle('hidden', locked || game.ui.menuOpen || input.lockFailed);
       if (!locked && !game.ui.menuOpen && game.player.mode !== 'dead' && !input.lockFailed) game.ui.pause();
     };
+    // sandboxed frames may refuse pointer lock: fall back to drag-to-look
+    input.onLockFail = () => { hint.classList.add('hidden'); game.ui.toast('Drag with the mouse to look around', 6000); if (game.tutorial.active && game.tutorial.cur) game.tutorial._show(); };
     hint.addEventListener('click', () => {
       input.lock(); startAudio();
-      // sandboxed frames may refuse pointer lock: fall back to drag-to-look
-      setTimeout(() => { if (!input.locked) { input.lockFailed = true; hint.classList.add('hidden'); game.ui.toast('Mouse capture unavailable here — hold a mouse button and drag to look.', 6000); } }, 600);
+      setTimeout(() => { if (!input.locked) input._failLock(); }, 1200);
     });
   }
   document.addEventListener('visibilitychange', () => {

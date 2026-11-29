@@ -1,6 +1,6 @@
 // Ship simulation: buoyancy on the shared waves, wind sailing, rudder, anchor,
 // hull damage (holes), hold flooding, sinking, deck collision for walkers.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { buildShipModel, CLASSES, ShipShape } from './shipmodel.js';
 import { waterHeight } from '../gfx/waves.js';
 import { M } from '../world/props.js';

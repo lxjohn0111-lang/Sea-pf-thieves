@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Char Test</title>
 <style>html,body{margin:0;background:#123;overflow:hidden}</style>
-<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+<!-- no import map: modules use relative paths -->
 </head><body>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from '../lib/three.module.min.js';
 import { charFactory, createCharacter } from '../src/char/rig.js';
 import { attachAccessories } from '../src/char/accessories.js';
 const W = innerWidth, H = innerHeight;

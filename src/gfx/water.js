@@ -1,6 +1,6 @@
 // Ocean surface: camera-following radial grid with Gerstner displacement,
 // Fresnel sky reflection, sub-surface scattering glow, crest + shore foam.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { wavesGLSL, WORLD_SIZE } from './waves.js';
 import { SKY_GLSL } from './sky.js';
 import { TEX } from './textures.js';

@@ -1,6 +1,6 @@
 // First-person arms: an instance of the player's own character rig, posed with IK
 // so the hands hold tools in front of the camera.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { createCharacter } from '../char/rig.js';
 import { Animator, solveTwoBone } from '../char/anim.js';
 import { makeItem, attachToHand } from './items.js';

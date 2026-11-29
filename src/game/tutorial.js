@@ -1,6 +1,6 @@
 // Interactive opening tutorial: one short goal at a time, a golden arrow on the target,
 // and highlighted buttons/slots for what to press.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { propMesh } from '../world/props.js';
 import { waterHeight } from '../gfx/waves.js';
 
@@ -42,7 +42,8 @@ export class Tutorial {
   _show() {
     const s = this.cur, g = this.game;
     const prog = s.prog ? ' · ' + s.prog() : '';
-    g.ui.tutorial(`${this.i + 1}/${this.steps.length}`, s.goal + prog, g.touch ? s.t : s.d, s.hl || {});
+    const chips = g.touch ? s.t : (s.d || []).map((c) => (c === 'Mouse' && g.input.lockFailed ? 'Drag mouse' : c));
+    g.ui.tutorial(`${this.i + 1}/${this.steps.length}`, s.goal + prog, chips, s.hl || {});
   }
   update(dt) {
     if (!this.active || !this.cur) return;
@@ -82,7 +83,7 @@ export class Tutorial {
     const S = [];
     // d = desktop key chips, t = touch chips, hl = what to highlight on screen
     S.push({ goal: 'Look around', d: ['Mouse'], t: ['Swipe right side'],
-      enter: () => { this.look = 0; }, check: () => { this.look += Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy); return this.look > 600 || this.acc > 12; } });
+      enter: () => { this.look = 0; }, check: () => { this.look += Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy); return this.look > 400 || this.acc > 12; } });
     const well = at(0, 6);
     S.push({ goal: 'Walk to the arrow', d: ['W A S D', 'Shift run'], t: ['Stick (left side)'],
       target: () => well, check: () => { const p = P.worldPos(new THREE.Vector3()); return Math.hypot(p.x - well.x, p.z - well.z) < 3.5; } });

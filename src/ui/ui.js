@@ -1,5 +1,5 @@
 // HUD + menus (DOM).
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { FACTIONS, levelInfo, COMMENDATIONS, LEGEND_REQ } from '../game/quests.js';
 import { ITEMS, ITEM_NAMES } from '../game/player.js';
 import { SKINS } from '../char/skins.js';
@@ -325,7 +325,7 @@ export class UI {
     if (this._onClose) this._onClose();
     this.game.onMenu(false);
     this.game.input.lock();
-    if (!this.game.touch) setTimeout(() => { if (!this.game.input.locked && !this.menuOpen) document.getElementById('clickhint')?.classList.remove('hidden'); }, 400);
+    if (!this.game.touch && !this.game.input.lockFailed) setTimeout(() => { if (!this.game.input.locked && !this.menuOpen) document.getElementById('clickhint')?.classList.remove('hidden'); }, 400);
   }
   bind(sel, fn) { const m = $('menu'); m.querySelectorAll(sel).forEach((el) => el.addEventListener('click', (e) => { this.game.audio.play('click'); fn(el, e); })); }
 

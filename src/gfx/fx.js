@@ -1,5 +1,5 @@
 // Particles & effects: splashes, smoke, fire, sparks, splinters, wakes, rain, muzzle flashes.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { TEX } from './textures.js';
 import { waterHeight } from './waves.js';
 import { M } from '../world/props.js';

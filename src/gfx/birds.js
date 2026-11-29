@@ -1,5 +1,5 @@
 // Seagulls that circle above floating loot and shipwrecks (a visual cue for treasure at sea).
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 function gullGeometry() {
   const g = new THREE.BufferGeometry();

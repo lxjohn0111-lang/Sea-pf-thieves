@@ -1,5 +1,5 @@
 // Cannonballs, explosions, melee and pistol hit resolution.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { waterHeight } from '../gfx/waves.js';
 import { M } from '../world/props.js';
 

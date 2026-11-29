@@ -1,5 +1,5 @@
 // World layout: islands, outposts, forts, vegetation, props, colliders, queries.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { islandHeight, buildTerrainMesh, terrainMaterial, fbm2, SEABED } from './terrain.js';
 import { prop } from './props.js';
 import { WORLD_SIZE } from '../gfx/waves.js';

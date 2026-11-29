@@ -1,5 +1,5 @@
 // Enemy ship captains: patrol, hunt, broadside, board, flee, sink -> loot.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { Ship } from '../ship/ship.js';
 import { Combat } from './combat.js';
 import { TEX } from '../gfx/textures.js';

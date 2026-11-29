@@ -1,5 +1,5 @@
 // NPCs: vendors, skeleton enemies (several kinds), pirate boarders, hired crew.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { charFactory, createCharacter } from '../char/rig.js';
 import { Animator } from '../char/anim.js';
 import { attachAccessories } from '../char/accessories.js';

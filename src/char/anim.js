@@ -1,5 +1,5 @@
 // Procedural + keyframed animation for the pirate rig, with arm IK.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3();

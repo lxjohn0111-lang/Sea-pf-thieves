@@ -1,7 +1,7 @@
 // Detailed prop library. Each prop = list of {geometry, material} parts (merged per material)
 // so they can be instanced cheaply across the world.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../../lib/three.module.min.js';
+import { mergeGeometries } from '../../lib/addons/utils/BufferGeometryUtils.js';
 import { TEX, makeRng } from '../gfx/textures.js';
 
 export const M = {};

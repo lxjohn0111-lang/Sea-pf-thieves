@@ -1,5 +1,5 @@
 // Tools, weapons and loot: meshes + catalog.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { M, propMesh } from '../world/props.js';
 
 const std = (o) => new THREE.MeshStandardMaterial(o);

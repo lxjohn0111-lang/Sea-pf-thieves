@@ -1,5 +1,5 @@
 // Procedural (canvas) textures: wood, planks, sail cloth, terrain, water normals, foam...
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 // ---------- periodic noise ----------
 function makeRng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 100000) / 100000; }; }

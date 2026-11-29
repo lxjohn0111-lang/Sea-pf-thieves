@@ -1,5 +1,5 @@
 // Loot items: physics in the world, on ships, floating in the sea, carried by the player.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { LOOT, makeLootMesh } from './items.js';
 import { waterHeight } from '../gfx/waves.js';
 

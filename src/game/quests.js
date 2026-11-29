@@ -1,6 +1,6 @@
 // Factions, reputation, voyages (treasure maps, riddles, bounties, deliveries),
 // world events (fort raids), commendations and the legendary voyage.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { LOOT } from './items.js';
 import { islandHeight } from '../world/terrain.js';
 

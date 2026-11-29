@@ -1,7 +1,7 @@
 // Parametric ship builder (sloop / brigantine / galleon).
 // Local frame: +Z = bow, +X = port, waterline at y = 0.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../../lib/three.module.min.js';
+import { mergeGeometries } from '../../lib/addons/utils/BufferGeometryUtils.js';
 import { TEX } from '../gfx/textures.js';
 import { M } from '../world/props.js';
 

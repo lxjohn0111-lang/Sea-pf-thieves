@@ -1,5 +1,5 @@
 // Three.js side of the character system: worker pool, skinned meshes, materials.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 // ---------------- worker pool + cache ----------------
 class CharFactory {

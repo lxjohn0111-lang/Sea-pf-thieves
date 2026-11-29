@@ -1,5 +1,5 @@
 // Sharks that hunt pirates who linger in deep water.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { waterHeight } from '../gfx/waves.js';
 
 function sharkMesh() {

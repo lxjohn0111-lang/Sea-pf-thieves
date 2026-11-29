@@ -1,10 +1,10 @@
 // Game orchestration: renderer, systems, update loop, director, saves, SDK hooks.
-import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import * as THREE from '../../lib/three.module.min.js';
+import { EffectComposer } from '../../lib/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from '../../lib/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '../../lib/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from '../../lib/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from '../../lib/addons/postprocessing/OutputPass.js';
 import { Sky } from '../gfx/sky.js';
 import { Ocean } from '../gfx/water.js';
 import { waveState, waterHeight, WORLD_SIZE } from '../gfx/waves.js';
@@ -589,6 +589,7 @@ export class Game {
   }
   update(dt) {
     const inp = this.input;
+    inp.poll();
     if (this.touch) this.touch.apply();
     this.vendT = (this.vendT || 0) - dt;
     if (this.vendT < 0) { this.vendT = 1; this._vendorStream(); }

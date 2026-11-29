@@ -1,5 +1,5 @@
 // Player controller: walking (land & moving decks), swimming, stations, tools, combat, loot.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { waterHeight } from '../gfx/waves.js';
 import { LOOT } from './items.js';
 

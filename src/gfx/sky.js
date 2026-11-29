@@ -1,6 +1,6 @@
 // Procedural sky dome: atmosphere gradient, sun/moon, stars, animated clouds,
 // day/night cycle, storms + lighting rig driven from it.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { TEX } from './textures.js';
 
 export const SKY_GLSL = `

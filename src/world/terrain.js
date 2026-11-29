@@ -1,5 +1,5 @@
 // Island height functions + terrain meshes + splat material with caustics.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 import { TEX } from '../gfx/textures.js';
 
 // ---------- 2D noise ----------

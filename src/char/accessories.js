@@ -1,5 +1,5 @@
 // Rigid accessories (hats, patches, peg legs, hooks...) attached to bones.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three.module.min.js';
 
 const matCache = new Map();
 function mat(col, rough = 0.85, metal = 0) {
