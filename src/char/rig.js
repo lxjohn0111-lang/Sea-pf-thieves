@@ -12,8 +12,11 @@ class CharFactory {
     this.mainThread = false; // fallback when workers are unavailable (sandboxed pages)
     this.anyWorked = false;
     try {
+      // single-file builds inline the worker as <script type="text/plain" id="charworker">
+      const inl = typeof document !== 'undefined' && document.getElementById('charworker');
+      const blobURL = inl ? URL.createObjectURL(new Blob([inl.textContent], { type: 'text/javascript' })) : null;
       for (let i = 0; i < n; i++) {
-        const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+        const w = blobURL ? new Worker(blobURL) : new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
         w.busy = false;
         w.onmessage = (e) => {
           const { id, r, error } = e.data;

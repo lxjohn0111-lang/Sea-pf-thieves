@@ -625,7 +625,7 @@ export class Game {
     this._director(dt);
     this._stormUpdate(dt);
     this.autosaveT -= dt;
-    if (this.autosaveT < 0) { this.autosaveT = 60; this.saveGame(); }
+    if (this.autosaveT < 0) { this.autosaveT = 30; this.saveGame(); }
     inp.endFrame();
   }
   render(dt) {

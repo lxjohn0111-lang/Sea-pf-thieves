@@ -83,20 +83,26 @@ export function rewardedAd() {
   });
 }
 
-// ---- persistence: SDK data module with localStorage fallback ----
+// ---- persistence ----
+// On CrazyGames all progress goes through the SDK data module (cloud save for signed-in players,
+// handled locally by the SDK for guests). localStorage is only used when the SDK isn't available
+// (standalone/offline builds), and is read once to carry old local progress over.
+export const usingDataModule = () => !!(S.ready && S.sdk && S.sdk.data);
 export function saveData(key, obj) {
   const str = JSON.stringify(obj);
-  try { if (S.ready && S.sdk.data) { S.sdk.data.setItem(key, str); return; } } catch (e) { /* fall through */ }
-  try { localStorage.setItem(key, str); } catch (e) { /* ignore */ }
+  if (usingDataModule()) {
+    try { S.sdk.data.setItem(key, str); return true; } catch (e) { console.warn('SDK data save failed', e); return false; }
+  }
+  try { localStorage.setItem(key, str); return true; } catch (e) { return false; }
 }
 export function loadData(key) {
   let str = null;
-  try { if (S.ready && S.sdk.data) str = S.sdk.data.getItem(key); } catch (e) { /* ignore */ }
-  if (str == null) { try { str = localStorage.getItem(key); } catch (e) { /* ignore */ } }
+  if (usingDataModule()) { try { str = S.sdk.data.getItem(key); } catch (e) { console.warn('SDK data load failed', e); } }
+  if (str == null) { try { str = localStorage.getItem(key); } catch (e) { /* storage blocked */ } }
   if (!str) return null;
   try { return JSON.parse(str); } catch (e) { return null; }
 }
 export function clearData(key) {
-  try { if (S.ready && S.sdk.data) S.sdk.data.removeItem(key); } catch (e) { /* ignore */ }
+  if (usingDataModule()) { try { S.sdk.data.removeItem(key); } catch (e) { /* ignore */ } }
   try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
 }

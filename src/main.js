@@ -56,6 +56,7 @@ async function boot(hot = {}) {
       setTimeout(() => { if (!input.locked) input._failLock(); }, 1200);
     });
   }
+  addEventListener('pagehide', () => game.saveGame());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { gameplayStop(); if (audio.ctx) audio.ctx.suspend(); game.saveGame(); }
     else { if (!game.ui.menuOpen) gameplayStart(); if (audio.ctx) audio.ctx.resume(); }

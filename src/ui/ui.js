@@ -332,6 +332,7 @@ export class UI {
     $('menu').innerHTML = '';
     this.menuOpen = false;
     this._sheet = null;
+    this.game.saveGame(); // shops and settings change progress: persist on the way out
     if (this._onClose) this._onClose();
     this.game.onMenu(false);
     this.game.input.lock();

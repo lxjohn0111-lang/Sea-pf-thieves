@@ -1,0 +1,30 @@
+PLUNDER TIDES
+
+SHORT DESCRIPTION
+Plunder Tides is a first-person pirate adventure on the open sea. Captain your own ship across 30+ islands: dig up buried treasure, battle rival ships with your cannons, raid skeleton forts and rank up three trading companies on your way to becoming a Legend of the Tides. Hire a crew, upgrade to a brigantine or galleon, and collect 30 pirate outfits. A quick tutorial gets you sailing in minutes, and your progress is saved automatically.
+
+CONTROLS (DESKTOP)
+WASD - Move
+Shift - Sprint
+Space - Jump
+Mouse - Look around
+Left click - Attack / use tool / fire cannon
+Right click - Aim / block
+E - Interact, take the wheel or a cannon, pick up / drop
+1-7 or mouse wheel - Switch tool (cutlass, flintlock, shovel, bucket, planks, banana, spyglass)
+At the wheel: A / D steer, W / S raise or lower sails, Q / R trim sails, T auto-trim, X anchor
+V - Third-person view
+L - Lantern
+G - Dance
+M - Map
+Tab - Captain's log
+Esc - Pause menu and settings
+
+CONTROLS (MOBILE)
+Left side of the screen - Move stick (push fully to run)
+Right side of the screen - Swipe to look around
+Sword button - Attack / use tool / fire
+Target button - Aim / block
+Hand button - Interact (shows what it will do)
+Tap the hotbar to switch tools
+At the wheel: stick up/down for sails, left/right to steer

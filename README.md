@@ -44,7 +44,9 @@ python3 -m http.server 8080
 ## CrazyGames
 - The SDK v3 is loaded in `index.html` and wrapped in `src/core/sdk.js`. If the SDK isn't available, the game falls back to standalone mode.
 - The wrapper covers `loadingStart`/`loadingStop`, `gameplayStart`/`gameplayStop` (menus, tab switches), `happytime` (level-ups, sunk ships, tutorial complete), midgame ads after respawns and sales (paced to at least 3 minutes, audio muted while an ad plays), and progress saved through `SDK.data` with a `localStorage` fallback.
-- Run `./build.sh` to produce `plunder-tides.zip`, ready to upload with `index.html` at the root.
+- Progress and settings are saved through the SDK **data module** (`SDK.data.setItem/getItem`): cloud saves for signed-in players, handled locally by the SDK for guests. The game writes to `localStorage` only when the SDK is not available (standalone builds). It saves every 30 seconds, after shop visits and quests, and when the tab is hidden or closed.
+- Run `./build-crazygames.sh` to produce the upload in `crazygames-upload/`: `plunder-tides-crazygames.zip` contains a single self-contained `index.html` (all code, styles, the character worker and the title font inlined; only the CrazyGames SDK script is loaded from their CDN). The folder also holds the store description and controls text, plus the gameplay videos.
+- `./build.sh` still produces a multi-file zip (`plunder-tides.zip`) if you prefer that.
 
 The `test/` folder contains development preview pages and isn't needed in the upload.
 
