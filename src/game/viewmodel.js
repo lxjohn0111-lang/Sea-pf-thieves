@@ -115,7 +115,7 @@ export class ViewModel {
       gripR = gripL = 0.2;
     } else if (item === 'sword') {
       this.items.sword.visible = true;
-      let pos = V(0.27, -0.3, -0.5), up = V(-0.18, 0.5, -0.85), fingers = V(-0.7, -0.4, -0.3);
+      let pos = V(0.3, -0.35, -0.48), up = V(0.24, 0.62, -0.75), fingers = V(-0.7, -0.4, -0.3);
       if (st.blocking) { pos = V(0.05, -0.12, -0.45); up = V(-1, 0.15, -0.2); fingers = V(0, -0.6, -1); }
       if (a === 'swing1') { const t = at / 0.42; pos = lerp(V(0.45, -0.05, -0.35), V(-0.35, -0.3, -0.45), t); up = lerp(V(0.5, 0.6, -0.6), V(-0.9, -0.1, -0.4), t); done(0.45); }
       if (a === 'swing2') { const t = at / 0.42; pos = lerp(V(-0.35, -0.05, -0.4), V(0.45, -0.35, -0.4), t); up = lerp(V(-0.6, 0.6, -0.5), V(0.9, -0.2, -0.4), t); done(0.45); }

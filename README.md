@@ -30,6 +30,8 @@ Sail your own ship across about 30 islands. Dig up buried treasure, hunt cursed 
 ## Mobile
 Phones and tablets get touch controls automatically: a floating move stick on the left (push it fully to run), swipe on the right to look, and buttons for attack/use, aim/block, jump and context actions such as Take the wheel or Pick up. The helm and cannons get their own buttons. A top bar holds map, log, view, lantern, emote and fullscreen, and you tap the hotbar to switch tools. The HUD reflows for small screens and safe areas, and the game asks for landscape.
 
+The HUD is laid out in fixed zones (compass, left stats column, right ship column, a top-middle band for banners and messages, the hotbar, touch controls) that are checked for overlaps on phone, tablet and desktop sizes, and the middle of the screen is kept clear. Menus and shops are fixed-size sheets: content that doesn't fit is split into pages (‹ › buttons, swipe or arrow keys), so nothing needs scrolling.
+
 Touch devices default to the Low preset: no shadows or bloom, lighter terrain and grass, lower-detail characters, and vendors that load only near their outpost. All presets use adaptive resolution, which drops render scale when the frame rate dips.
 
 ## Running locally

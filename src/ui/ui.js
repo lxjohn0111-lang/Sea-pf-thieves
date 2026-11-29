@@ -43,12 +43,11 @@ export class UI {
         <div id="goal" hidden><div id="goalh"></div><div id="goalt"></div><div id="goalk"></div></div>
       </div>
       <div id="rcol"><div id="shippanel" class="hidden"></div></div>
-      <div id="banner"><h2 id="banh"></h2><p id="banp"></p></div>
+      <div id="topmid"><div id="banner"><h2 id="banh"></h2><p id="banp"></p></div><div id="toasts"></div></div>
       <div id="crosshair"></div><div id="hitmark"></div>
       <div id="tgt" hidden><div id="tgta">▲</div><span id="tgtd"></span></div>
       <div id="prompt" class="hidden"></div>
       <div id="breath"><div></div></div>
-      <div id="toasts"></div>
       <div id="hotbar"></div>
       <div id="vignette"></div><div id="underwater"></div><div id="fade"></div>
       <div id="deathmsg"></div>
@@ -60,8 +59,9 @@ export class UI {
     this.hotbar.querySelectorAll('.slot').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!game.player.carrying && game.player.mode !== 'station') game.player.selectItem(el.dataset.it); }));
     $('ui').addEventListener('touchmove', (e) => { if (!this.menuOpen) e.preventDefault(); }, { passive: false });
     this.bannerT = 0; this.vig = 0; this.dialogT = 0;
-    this.mapCanvas = null;
+    this.mapBase = null;
     this.hl = { slot: null, btn: [] };
+    this._initMenu();
   }
 
   // ---------------------------------------------------------------- HUD
@@ -76,8 +76,10 @@ export class UI {
   }
   banner(title, sub = '', ms = 3200) {
     $('banh').textContent = title; $('banp').textContent = sub;
-    $('banner').style.opacity = 1;
-    clearTimeout(this._bt); this._bt = setTimeout(() => ($('banner').style.opacity = 0), ms);
+    const b = $('banner');
+    b.classList.remove('out'); b.classList.add('show');
+    clearTimeout(this._bt); clearTimeout(this._bt2);
+    this._bt = setTimeout(() => { b.classList.add('out'); this._bt2 = setTimeout(() => b.classList.remove('show', 'out'), 500); }, ms);
   }
   say(who, text, ms = 4000) { this.toast(`<b>${who}:</b> ${text}`, ms); }
   // goal card: step label, one short line, key chips; hl = {slot, btn:[...]} to highlight
@@ -197,7 +199,8 @@ export class UI {
       // keep edge arrows in the open middle band, clear of the side columns and bottom controls
       const lr = $('lcol').getBoundingClientRect(), rr = $('rcol').getBoundingClientRect();
       const x0 = Math.min(W / 2 - 40, (lr.width ? lr.right : 0) + 28), x1 = Math.max(W / 2 + 40, (rr.width && rr.height ? rr.left : W) - 28);
-      const y0 = 70, y1 = H - (g.touch ? 130 : 100);
+      const tm = $('topmid').getBoundingClientRect();
+      const y0 = Math.max(70, tm.height ? tm.bottom + 26 : 0), y1 = H - (g.touch ? 130 : 100);
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       let dx = x - cx, dy = y - cy;
       if (behind && Math.abs(dy) < 1) dy = 1;
@@ -267,22 +270,24 @@ export class UI {
     const kn = Math.abs(s.speed) * 1.94;
     const atHelm = P.station?.type === 'helm';
     if (!this._wc) {
-      el.innerHTML = `<div class="row"><b>${CLASSES[s.cls].name}</b><span id="sp_kn"></span></div>
-        <canvas id="windcanvas" width="96" height="96"></canvas>
-        <div class="row"><span>Sails</span><span id="sp_sail"></span></div><div class="bar"><div id="sp_sailb"></div></div>
-        <div class="row"><span>Hold water</span><span id="sp_water"></span></div><div class="bar"><div id="sp_waterb" style="background:#3a9ac8"></div></div>
-        <div class="row"><span id="sp_anchor"></span><span id="sp_holes"></span></div>
-        <div class="row"><span id="sp_sup"></span></div>
+      el.innerHTML = `<div class="row"><b id="sp_name"></b><span id="sp_kn"></span></div>
+        <div class="sp-main"><canvas id="windcanvas" width="96" height="96"></canvas><div class="sp-stats">
+          <div class="row"><span>Sails</span><span id="sp_sail"></span></div><div class="bar"><div id="sp_sailb"></div></div>
+          <div class="row"><span>Water</span><span id="sp_water"></span></div><div class="bar"><div id="sp_waterb" style="background:#3a9ac8"></div></div>
+        </div></div>
+        <div class="row sp-status"><span id="sp_anchor"></span><span id="sp_holes"></span></div>
+        <div class="row sp-sup"><span id="sp_sup"></span></div>
         <div id="sp_help"></div>`;
       this._wc = $('windcanvas').getContext('2d');
     }
+    $('sp_name').textContent = CLASSES[s.cls].name;
     $('sp_kn').textContent = kn.toFixed(1) + ' kn';
-    $('sp_sail').textContent = Math.round(s.sail * 100) + '%' + (s.autoTrim ? ' (auto)' : '');
+    $('sp_sail').textContent = (s.autoTrim ? 'auto ' : '') + Math.round(s.sail * 100) + '%';
     $('sp_sailb').style.width = s.sail * 100 + '%';
     $('sp_water').textContent = Math.round(s.water * 100) + '%';
     $('sp_waterb').style.width = s.water * 100 + '%';
-    $('sp_anchor').textContent = s.raisingAnchor ? '⚓ Raising...' : s.anchored ? '⚓ Anchored' : '⚓ Up';
-    $('sp_holes').innerHTML = s.holes.length ? `<span style="color:#ff8a6a">🕳 ${s.holes.length} hole${s.holes.length > 1 ? 's' : ''}!</span>` : '✓ Hull sound';
+    $('sp_anchor').textContent = s.raisingAnchor ? '⚓ Raising…' : s.anchored ? '⚓ Down' : '⚓ Up';
+    $('sp_holes').innerHTML = s.holes.length ? `<span style="color:#ff8a6a">🕳 ${s.holes.length} hole${s.holes.length > 1 ? 's' : ''}!</span>` : '✓ Hull OK';
     $('sp_sup').textContent = `⚫ ${s.supplies.cannonballs}  🪵 ${s.supplies.planks}  🍌 ${s.supplies.food}`;
     if (atHelm && g.touch) $('sp_help').innerHTML = 'Stick ↑↓ sails · ←→ steer';
     else $('sp_help').innerHTML = atHelm ? '<span class="key">A D</span> steer <span class="key">W S</span> sails <span class="key">X</span> anchor <span class="key">E</span> leave' : '';
@@ -307,103 +312,241 @@ export class UI {
   }
 
   // ---------------------------------------------------------------- menus
+  // Every menu is a fixed-size "sheet": header, optional tabs, a paged grid and a footer.
+  // Pages are measured against the space that is actually available, so menus never scroll
+  // (phones included): what does not fit goes on the next page (‹ › buttons or swipe).
   open(html, onClose) {
     const m = $('menu');
-    m.innerHTML = `<div class="panel">${html}</div>`;
+    m.innerHTML = `<div class="panel sheet">${html}</div>`;
     m.classList.remove('hidden');
+    const was = this.menuOpen;
     this.menuOpen = true;
     this._onClose = onClose;
     this.game.input.unlock();
-    this.game.onMenu(true);
-    m.querySelectorAll('.btn').forEach((b) => b.addEventListener('mouseenter', () => this.game.audio.play('click', null, 0.3)));
+    if (!was) this.game.onMenu(true);
     return m;
   }
   close() {
     if (!this.menuOpen) return;
     $('menu').classList.add('hidden');
+    $('menu').innerHTML = '';
     this.menuOpen = false;
+    this._sheet = null;
     if (this._onClose) this._onClose();
     this.game.onMenu(false);
     this.game.input.lock();
     if (!this.game.touch && !this.game.input.lockFailed) setTimeout(() => { if (!this.game.input.locked && !this.menuOpen) document.getElementById('clickhint')?.classList.remove('hidden'); }, 400);
   }
-  bind(sel, fn) { const m = $('menu'); m.querySelectorAll(sel).forEach((el) => el.addEventListener('click', (e) => { this.game.audio.play('click'); fn(el, e); })); }
+  _initMenu() {
+    const menu = $('menu');
+    this._acts = {}; this._sets = {};
+    menu.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-act]');
+      if (!el || el.classList.contains('dis')) return;
+      const a = el.dataset.act;
+      this.game.audio.play('click');
+      if (a === 'close') { this.close(); return; }
+      if (a === 'prev' || a === 'next') { this.page(a === 'next' ? 1 : -1); return; }
+      if (a === 'tab') { const s = this._sheet; if (s) { s.tab = el.dataset.tab; s.first = 0; s.rebuild(); } return; }
+      const fn = this._acts[a];
+      if (fn) fn(el);
+    });
+    const onSet = (e) => { const k = e.target.dataset && e.target.dataset.set; if (k && this._sets[k]) this._sets[k](e.target.value, e.target); };
+    menu.addEventListener('input', onSet);
+    menu.addEventListener('change', onSet);
+    // swipe the page area left/right to turn pages
+    menu.addEventListener('pointerdown', (e) => { if (e.target.closest('.sh-body') && !e.target.closest('input,select')) this._sw = { x: e.clientX, y: e.clientY }; else this._sw = null; });
+    menu.addEventListener('pointerup', (e) => {
+      const s = this._sw; this._sw = null;
+      if (!s) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) this.page(dx < 0 ? 1 : -1);
+    });
+    addEventListener('resize', () => { if (!this.menuOpen || !this._sheet) return; clearTimeout(this._rsz); this._rsz = setTimeout(() => this._layoutSheet(), 120); });
+  }
+  // cfg: { key, title, sub, tabs:[{id,label,items:[html],kind,top,custom}], tab, act, set, foot:[{act,label,cls}], closeLabel, rebuild }
+  sheet(cfg) {
+    const prev = this._sheet;
+    if (prev && this.menuOpen && prev.key === cfg.key) { if (cfg.tab == null) cfg.tab = prev.tab; cfg.first = prev.first; }
+    const tabs = cfg.tabs.filter((t) => t.custom || t.items.length);
+    const tab = tabs.find((t) => t.id === cfg.tab) || tabs[0];
+    if (cfg.tab !== tab.id) cfg.first = 0;
+    cfg.tab = tab.id;
+    this._sheet = cfg; this._tab = tab;
+    this._acts = cfg.act || {}; this._sets = cfg.set || {};
+    const foot = (cfg.foot || []).map((b) => `<button class="btn ${b.cls || ''}" data-act="${b.act}">${b.label}</button>`).join('');
+    this.open(`
+      <div class="sh-head"><h1>${cfg.title}</h1>${cfg.gold === false ? '' : `<span class="sh-gold">⛃ ${fmt(this.game.save.gold)}</span>`}<button class="sh-x" data-act="close" aria-label="Close">✕</button></div>
+      ${cfg.sub ? `<div class="sh-sub">${cfg.sub}</div>` : ''}
+      ${tabs.length > 1 ? `<div class="sh-tabs">${tabs.map((t) => `<button class="sh-tab${t === tab ? ' on' : ''}" data-act="tab" data-tab="${t.id}">${t.label}</button>`).join('')}</div>` : ''}
+      ${tab.top ? `<div class="sh-top">${tab.top}</div>` : ''}
+      <div class="sh-body"><div class="sh-grid k-${tab.kind || 'card'}"></div></div>
+      <div class="sh-foot"><button class="btn sh-close" data-act="close">${cfg.closeLabel || 'Close'}</button>${foot}<span class="sh-pager" hidden><button class="sh-pb" data-act="prev" aria-label="Previous page">‹</button><span class="sh-pg"></span><button class="sh-pb" data-act="next" aria-label="Next page">›</button></span></div>`, cfg.onClose);
+    this._layoutSheet();
+  }
+  _layoutSheet() {
+    const tab = this._tab, m = $('menu');
+    const panel = m.querySelector('.sheet'), body = m.querySelector('.sh-body'), grid = m.querySelector('.sh-grid');
+    if (!body || !tab) return;
+    panel.classList.remove('fit');
+    if (tab.custom) { tab.custom(body); return; }
+    const items = tab.items;
+    const W = body.clientWidth, H = body.clientHeight;
+    const gap = parseFloat(getComputedStyle(grid).rowGap) || 8;
+    const kind = tab.kind || 'card';
+    const minW = kind === 'card' && innerHeight <= 440 ? 250 : ({ card: 210, row: 250, chip: 150, btn: 170, text: 100000 }[kind]) * (W < 660 ? 0.82 : 1);
+    const cols = Math.max(1, Math.min(tab.cols || 99, items.length, Math.floor((W + gap) / (minW + gap))));
+    grid.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+    // greedy pagination: render the remaining items and keep the whole rows that fit
+    const pages = [];
+    for (let s = 0; s < items.length;) {
+      grid.innerHTML = items.slice(s).join('');
+      let n = 0;
+      for (const k of grid.children) { if (k.offsetTop + k.offsetHeight <= H + 1) n++; else break; }
+      n = Math.max(1, n);
+      pages.push(s); s += n;
+    }
+    this._pages = pages.length ? pages : [0];
+    const first = this._sheet.first || 0;
+    let pi = 0;
+    for (let i = 0; i < this._pages.length; i++) if (this._pages[i] <= first) pi = i;
+    this._showPage(pi);
+    if (this._pages.length <= 1) panel.classList.add('fit');
+  }
+  _showPage(pi) {
+    const m = $('menu'), items = this._tab.items, pages = this._pages;
+    pi = Math.max(0, Math.min(pages.length - 1, pi));
+    this._page = pi; this._sheet.first = pages[pi];
+    m.querySelector('.sh-grid').innerHTML = items.slice(pages[pi], pi + 1 < pages.length ? pages[pi + 1] : items.length).join('');
+    const pager = m.querySelector('.sh-pager');
+    pager.hidden = pages.length <= 1;
+    m.querySelector('.sh-pg').textContent = `${pi + 1} / ${pages.length}`;
+    const [pv, nx] = m.querySelectorAll('.sh-pb');
+    pv.classList.toggle('dis', pi === 0); nx.classList.toggle('dis', pi === pages.length - 1);
+  }
+  page(d) { if (this.menuOpen && this._pages && !this._tab.custom) this._showPage(this._page + d); }
+
+  // small builders
+  _card(title, body, cta = '', cls = '') { return `<div class="card ${cls}"><h4>${title}</h4>${body ? `<p>${body}</p>` : ''}${cta ? `<div class="cta">${cta}</div>` : ''}</div>`; }
+  _buy(act, price, label, extra = '') { const S = this.game.save; return `<button class="btn small ${S.gold < price ? 'dis' : ''}" data-act="${act}" ${extra}>${label} ${fmt(price)}g</button>`; }
+  _row(label, ctl) { return `<div class="setrow"><span>${label}</span>${ctl}</div>`; }
+  _rank(f) {
+    const L = levelInfo(this.game.save.rep[f] || 0), F = FACTIONS[f];
+    return `<div class="rank"><span style="color:${F.color}">Rank ${L.level}</span><div class="xp"><div style="width:${L.level >= 50 ? 100 : L.cur / L.need * 100}%;background:${F.color}"></div></div><span>${L.level >= 50 ? 'MAX' : fmt(L.cur) + ' / ' + fmt(L.need)}</span></div>`;
+  }
 
   pause() {
-    const g = this.game;
-    const s = g.settings;
-    this.open(`<h1>⚓ Paused</h1>
-      <div><span class="btn" id="m_resume">Resume</span><span class="btn" id="m_log">Voyage Log</span><span class="btn" id="m_map">Map</span><span class="btn" id="m_lantern">🏮 Lantern</span><span class="btn" id="m_dance">♪ Dance</span>${g.tutorial && g.tutorial.active ? '<span class="btn" id="m_skip">Skip Tutorial</span>' : ''}</div>
-      <h3>Settings</h3>
-      <table class="ctl">
-      <tr><td>Master volume</td><td><input type="range" id="s_vol" min="0" max="1" step="0.05" value="${g.audio.vol.master}"></td></tr>
-      <tr><td>Music volume</td><td><input type="range" id="s_mus" min="0" max="1" step="0.05" value="${g.audio.vol.music}"></td></tr>
-      <tr><td>Mouse sensitivity</td><td><input type="range" id="s_sens" min="0.3" max="2.5" step="0.05" value="${g.input.sensitivity}"></td></tr>
-      <tr><td>Field of view</td><td><input type="range" id="s_fov" min="60" max="100" step="1" value="${s.fov}"></td></tr>
-      <tr><td>${g.touch ? 'Look sensitivity (touch)' : ''}</td><td>${g.touch ? `<input type="range" id="s_tsens" min="0.4" max="2.5" step="0.05" value="${g.input.touchSens}">` : ''}</td></tr>
-      <tr><td>Graphics quality</td><td><select id="s_q"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></td></tr>
-      <tr><td>Difficulty</td><td><select id="s_diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></td></tr>
-      <tr><td>Cannon aim guide</td><td><select id="s_aim"><option value="1">Always</option><option value="0">Only while aiming (RMB)</option></select></td></tr>
-      <tr><td>Invert mouse Y</td><td><select id="s_inv"><option value="0">No</option><option value="1">Yes</option></select></td></tr>
-      </table>
-      <h3>Controls</h3>
-      ${g.touch ? `<table class="ctl"><tr><td>Left side: move stick (push fully to run)</td><td>Right side: swipe to look</td></tr><tr><td><span class="key">⚔</span> attack / use tool</td><td><span class="key">◎</span> aim / block</td></tr><tr><td><span class="key">✋</span> interact (label shows what)</td><td>Tap hotbar to switch tools</td></tr><tr><td>At the wheel: stick ↑↓ sails, ←→ steer</td><td>Top bar: map, log, view, lantern, dance, fullscreen</td></tr></table>` : ''}
-      <table class="ctl"${g.touch ? ' hidden' : ''}>
-      <tr><td><span class="key">W A S D</span> Move</td><td><span class="key">Shift</span> Sprint</td><td><span class="key">Space</span> Jump</td></tr>
-      <tr><td><span class="key">E</span> Interact / pick up</td><td><span class="key">1</span>–<span class="key">7</span> Tools</td><td><span class="key">LMB</span>/<span class="key">RMB</span> Use / aim / block</td></tr>
-      <tr><td><span class="key">V</span> Third person</td><td><span class="key">L</span> Lantern</td><td><span class="key">M</span> Map &nbsp;<span class="key">Tab</span> Log</td></tr>
-      <tr><td><span class="key">G</span> Emote (dance)</td><td><span class="key">C</span> Dive</td><td><span class="key">R</span> Reload</td></tr>
-      </table>
-      <div style="margin-top:12px"><span class="btn" id="m_reset">Reset Progress</span></div>`);
-    $('s_q').value = s.quality; $('s_diff').value = s.difficulty; $('s_aim').value = s.aimAssist ? '1' : '0'; $('s_inv').value = g.input.invertY ? '1' : '0';
-    this.bind('#m_resume', () => this.close());
-    this.bind('#m_lantern', () => { g.player.lantern = !g.player.lantern; this.close(); });
-    this.bind('#m_dance', () => { this.close(); g.playEmote(['dance1', 'dance2', 'jig'][Math.floor(Math.random() * 3)]); });
-    this.bind('#m_log', () => this.log());
-    this.bind('#m_map', () => this.map());
-    this.bind('#m_skip', () => { g.tutorial.skip(); this.close(); });
-    this.bind('#m_reset', (el) => { if (el.dataset.armed) g.resetSave(); else { el.dataset.armed = '1'; el.textContent = 'Tap again to erase ALL progress'; el.style.borderColor = '#e05040'; } });
-    const on = (id, fn) => $(id).addEventListener('input', (e) => fn(e.target.value));
-    on('s_vol', (v) => { g.audio.vol.master = +v; g.audio._applyVol(); g.saveSettings(); });
-    on('s_mus', (v) => { g.audio.vol.music = +v; g.audio._applyVol(); g.saveSettings(); });
-    on('s_sens', (v) => { g.input.sensitivity = +v; g.saveSettings(); });
-    on('s_fov', (v) => { s.fov = +v; g.saveSettings(); });
-    if ($('s_tsens')) on('s_tsens', (v) => { g.input.touchSens = +v; s.touchSens = +v; g.saveSettings(); });
-    $('s_q').addEventListener('change', (e) => { s.quality = e.target.value; g.applyQuality(); g.saveSettings(); });
-    $('s_diff').addEventListener('change', (e) => { s.difficulty = e.target.value; g.saveSettings(); });
-    $('s_aim').addEventListener('change', (e) => { s.aimAssist = e.target.value === '1'; g.saveSettings(); });
-    $('s_inv').addEventListener('change', (e) => { g.input.invertY = e.target.value === '1'; g.saveSettings(); });
+    const g = this.game, s = g.settings, T = g.touch;
+    const sel = (key, val, opts) => `<select data-set="${key}">${opts.map(([v, l]) => `<option value="${v}"${String(val) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    const rng = (key, min, max, step, val) => `<input type="range" data-set="${key}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+    const game = [
+      `<button class="btn" data-act="resume">▶ Resume</button>`,
+      `<button class="btn" data-act="map">🗺 Map</button>`,
+      `<button class="btn" data-act="log">📜 Voyage log</button>`,
+      `<button class="btn" data-act="lantern">🏮 Lantern</button>`,
+      `<button class="btn" data-act="dance">♪ Dance</button>`,
+      ...(g.tutorial && g.tutorial.active ? [`<button class="btn" data-act="skip">⏭ Skip tutorial</button>`] : []),
+      `<button class="btn" data-act="reset">Reset progress</button>`,
+    ];
+    const settings = [
+      this._row('Master volume', rng('vol', 0, 1, 0.05, g.audio.vol.master)),
+      this._row('Music volume', rng('mus', 0, 1, 0.05, g.audio.vol.music)),
+      T ? this._row('Look sensitivity', rng('tsens', 0.4, 2.5, 0.05, g.input.touchSens)) : this._row('Mouse sensitivity', rng('sens', 0.3, 2.5, 0.05, g.input.sensitivity)),
+      this._row('Field of view', rng('fov', 60, 100, 1, s.fov)),
+      this._row('Graphics', sel('q', s.quality, [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])),
+      this._row('Difficulty', sel('diff', s.difficulty, [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']])),
+      this._row('Cannon aim guide', sel('aim', s.aimAssist ? '1' : '0', [['1', 'Always'], ['0', 'While aiming']])),
+      ...(T ? [] : [this._row('Invert mouse Y', sel('inv', g.input.invertY ? '1' : '0', [['0', 'No'], ['1', 'Yes']]))]),
+    ];
+    const K = (k) => `<span class="key">${k}</span>`;
+    const controls = T ? [
+      this._row('Move (push fully to run)', 'Left stick'), this._row('Look around', 'Swipe right side'),
+      this._row('Attack / use tool', K('⚔')), this._row('Aim / block', K('◎')), this._row('Jump', K('⤒')),
+      this._row('Interact (shows what)', K('✋')), this._row('Switch tools', 'Tap hotbar'),
+      this._row('At the wheel', 'Stick ↑↓ sails, ←→ steer'), this._row('Map · log · view', '🗺 📜 👁'),
+    ] : [
+      this._row('Move · sprint · jump', K('WASD') + ' ' + K('Shift') + ' ' + K('Space')), this._row('Use · aim / block', K('LMB') + ' ' + K('RMB')),
+      this._row('Interact / pick up', K('E')), this._row('Tools', K('1') + '–' + K('7')),
+      this._row('At the wheel: steer · sails', K('A D') + ' ' + K('W S')), this._row('Trim · auto-trim · anchor', K('Q R') + ' ' + K('T') + ' ' + K('X')),
+      this._row('Third person · lantern', K('V') + ' ' + K('L')), this._row('Map · log', K('M') + ' ' + K('Tab')),
+      this._row('Dance · dive · reload', K('G') + ' ' + K('C') + ' ' + K('R')),
+    ];
+    this.sheet({
+      key: 'pause', title: '⚓ Paused', closeLabel: 'Resume', rebuild: () => this.pause(),
+      tabs: [{ id: 'game', label: 'Game', kind: 'btn', items: game }, { id: 'set', label: 'Settings', kind: 'row', items: settings }, { id: 'ctl', label: 'Controls', kind: 'row', items: controls }],
+      act: {
+        resume: () => this.close(), map: () => this.map(), log: () => this.log(),
+        lantern: () => { g.player.lantern = !g.player.lantern; this.close(); },
+        dance: () => { this.close(); g.playEmote(['dance1', 'dance2', 'jig'][Math.floor(Math.random() * 3)]); },
+        skip: () => { g.tutorial.skip(); this.close(); },
+        reset: (el) => { if (el.dataset.armed) g.resetSave(); else { el.dataset.armed = '1'; el.textContent = 'Tap again: erase ALL'; el.style.borderColor = '#e05040'; } },
+      },
+      set: {
+        vol: (v) => { g.audio.vol.master = +v; g.audio._applyVol(); g.saveSettings(); },
+        mus: (v) => { g.audio.vol.music = +v; g.audio._applyVol(); g.saveSettings(); },
+        sens: (v) => { g.input.sensitivity = +v; g.saveSettings(); },
+        tsens: (v) => { g.input.touchSens = +v; s.touchSens = +v; g.saveSettings(); },
+        fov: (v) => { s.fov = +v; g.saveSettings(); },
+        q: (v) => { if (s.quality === v) return; s.quality = v; g.applyQuality(); g.saveSettings(); },
+        diff: (v) => { s.difficulty = v; g.saveSettings(); },
+        aim: (v) => { s.aimAssist = v === '1'; g.saveSettings(); },
+        inv: (v) => { g.input.invertY = v === '1'; g.saveSettings(); },
+      },
+    });
   }
 
   log() {
     const g = this.game, S = g.save, q = g.quests;
     const v = q.active;
-    const fac = Object.keys(FACTIONS).map((f) => { const L = levelInfo(S.rep[f] || 0); return `<div class="card"><h4 style="color:${FACTIONS[f].color}">${FACTIONS[f].icon} ${FACTIONS[f].name}</h4><div class="row2"><span>Rank ${L.level}</span><span>${L.level >= 50 ? 'MAX' : fmt(L.cur) + ' / ' + fmt(L.need)}</span></div><div class="xp"><div style="width:${L.level >= 50 ? 100 : L.cur / L.need * 100}%;background:${FACTIONS[f].color}"></div></div><p>${FACTIONS[f].desc}</p></div>`; }).join('');
-    const steps = v ? v.steps.map((s, i) => `<div style="opacity:${s.done ? 0.5 : 1}">${s.done ? '✔' : i === v.stepIdx ? '➤' : '•'} ${s.text}</div>`).join('') : '<i>No active voyage. Visit a trading company at any outpost.</i>';
-    const comm = COMMENDATIONS.map((c) => { const done = S.commendations.includes(c.id); const cur = Math.min(c.n, g.stats[c.stat] || (c.stat === 'discovered' ? S.discovered.length : 0)); return `<div class="card ${done ? 'owned' : ''}"><h4>${done ? '🏅' : '○'} ${c.name}</h4><p>${c.desc}</p><div class="xp"><div style="width:${cur / c.n * 100}%;background:#d8b050"></div></div><p>${fmt(cur)} / ${fmt(c.n)} · ${fmt(c.gold)}g</p></div>`; }).join('');
+    const steps = v ? v.steps.map((s, i) => `<div class="setrow step${s.done ? ' done' : ''}"><span>${s.done ? '✔' : i === v.stepIdx ? '➤' : '•'} ${s.text}</span></div>`) : [`<div class="setrow"><span><i>No active voyage — visit a trading company at any outpost.</i></span></div>`];
+    const fac = Object.keys(FACTIONS).map((f) => this._card(`<span style="color:${FACTIONS[f].color}">${FACTIONS[f].icon} ${FACTIONS[f].name}</span>`, FACTIONS[f].desc, this._rank(f)));
     const legendProg = ['gilded', 'bones', 'traders'].map((f) => Math.min(LEGEND_REQ, levelInfo(S.rep[f] || 0).level)).reduce((a, b) => a + b, 0) / (LEGEND_REQ * 3);
-    this.open(`<h1>📜 Captain's Log</h1>
-      <h3>Current Voyage ${v ? '— ' + v.title : ''}</h3>${steps}${v ? '<div><span class="btn small" id="l_ab">Abandon voyage</span></div>' : ''}
-      <h3>Trading Companies</h3><div class="list">${fac}</div>
-      <h3>Path to Legend ${S.legend ? '— ✨ Legend of the Tides ✨' : ''}</h3><div class="xp" style="height:14px"><div style="width:${legendProg * 100}%;background:linear-gradient(90deg,#ffd040,#ff8a3a)"></div></div><p style="font-size:14px">Reach rank ${LEGEND_REQ} with all three companies to unlock the Legendary Voyage.</p>
-      <h3>Commendations (${S.commendations.length}/${COMMENDATIONS.length})</h3><div class="list">${comm}</div>
-      <div style="margin-top:12px"><span class="btn" id="l_close">Close</span></div>`);
-    this.bind('#l_close', () => this.close());
-    this.bind('#l_ab', () => { g.quests.abandon(); this.log(); });
+    fac.push(this._card(S.legend ? '✨ Legend of the Tides' : '✨ Path to Legend', `Reach rank ${LEGEND_REQ} with all three companies to unlock the Legendary Voyage.`, `<div class="xp" style="flex:1"><div style="width:${legendProg * 100}%;background:linear-gradient(90deg,#ffd040,#ff8a3a)"></div></div>`));
+    const comm = COMMENDATIONS.map((c) => {
+      const done = S.commendations.includes(c.id);
+      const cur = Math.min(c.n, g.stats[c.stat] || (c.stat === 'discovered' ? S.discovered.length : 0));
+      return this._card(`${done ? '🏅' : '○'} ${c.name}`, c.desc, `<div class="xp" style="flex:1"><div style="width:${cur / c.n * 100}%;background:#d8b050"></div></div><span class="mini">${fmt(cur)}/${fmt(c.n)} · ${fmt(c.gold)}g</span>`, done ? 'owned' : '');
+    });
+    this.sheet({
+      key: 'log', title: "📜 Captain's Log", rebuild: () => this.log(),
+      tabs: [
+        { id: 'voy', label: 'Voyage', kind: 'row', cols: 1, top: v ? `<b class="gold">${v.title}</b>` : '', items: steps },
+        { id: 'fac', label: 'Companies', kind: 'card', items: fac },
+        { id: 'com', label: `Commendations ${S.commendations.length}/${COMMENDATIONS.length}`, kind: 'card', items: comm },
+      ],
+      foot: v ? [{ act: 'abandon', label: 'Abandon voyage' }] : [],
+      act: { abandon: () => { q.abandon(); this.log(); } },
+    });
   }
 
   map() {
     const g = this.game, W = g.world;
-    if (!this.mapCanvas) this.mapBase = W.makeMapCanvas(1024);
-    this.open(`<h1>🗺 Chart of the Shattered Isles</h1><canvas id="mapcanvas" width="1024" height="1024"></canvas><div style="text-align:center"><span class="btn" id="mp_close">Close</span></div>`);
-    const c = $('mapcanvas').getContext('2d');
-    c.drawImage(this.mapBase, 0, 0);
+    if (!this.mapBase) this.mapBase = W.makeMapCanvas(1024);
+    this.sheet({
+      key: 'map', title: '🗺 Chart of the Shattered Isles', rebuild: () => this.map(),
+      tabs: [{ id: 'map', custom: (body) => {
+        const side = Math.max(120, Math.floor(Math.min(body.clientWidth, body.clientHeight)) - 6);
+        const px = Math.min(2048, Math.round(side * Math.min(2, devicePixelRatio || 1)));
+        body.innerHTML = `<canvas id="mapcanvas" width="${px}" height="${px}" style="width:${side}px;height:${side}px"></canvas>`;
+        this._drawMap($('mapcanvas').getContext('2d'), px, px / side);
+      } }],
+    });
+  }
+  // size: canvas pixels; dpr: canvas pixels per CSS pixel (labels stay readable on small maps)
+  _drawMap(c, size, dpr) {
+    const g = this.game, W = g.world;
+    c.drawImage(this.mapBase, 0, 0, size, size);
+    const k = size / 1024;
+    c.save(); c.scale(k, k);
     const toM = (x, z) => [(x / WORLD_SIZE + 0.5) * 1024, (z / WORLD_SIZE + 0.5) * 1024];
+    const small = size / dpr < 520; // CSS size of the map
+    const fs = (n) => Math.max(n, (small ? 10 : 11) * dpr / k); // font size in map units, at least ~10-11 CSS px
     c.textAlign = 'center';
     for (const I of W.islands) {
       const [x, y] = toM(I.x, I.z);
       const known = g.save.discovered.includes(I.id);
-      c.font = I.type === 'outpost' ? 'bold 15px Georgia' : '13px Georgia';
+      if (!known && small) continue; // unexplored names would only be clutter on a small chart
+      c.font = `${I.type === 'outpost' ? 'bold ' : ''}${fs(I.type === 'outpost' ? 17 : 15)}px Georgia`;
       c.fillStyle = 'rgba(40,24,8,.9)';
       c.fillText(known ? I.name : '???', x, y - I.r / WORLD_SIZE * 1024 - 6);
       if (I.type === 'outpost' && known) { c.fillStyle = '#7a3a10'; c.fillText('⚓', x, y + 5); }
@@ -414,18 +557,17 @@ export class UI {
     if (st && st.kind === 'dig' && !st.riddle) { const [x, y] = toM(st.x, st.z); c.strokeStyle = '#b01010'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 8, y - 8); c.lineTo(x + 8, y + 8); c.moveTo(x + 8, y - 8); c.lineTo(x - 8, y + 8); c.stroke(); }
     else if (tg) { const [x, y] = toM(tg.x, tg.z); c.strokeStyle = '#b01010'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 18, 0, 7); c.stroke(); }
     if (g.quests.event) { const [x, y] = toM(g.quests.event.fort.x, g.quests.event.fort.z); c.fillStyle = 'rgba(60,255,160,.5)'; c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); }
-    if (g.playerShip) { const [x, y] = toM(g.playerShip.pos.x, g.playerShip.pos.z); c.fillStyle = '#2a4a8a'; c.font = 'bold 18px Georgia'; c.fillText('⛵', x, y + 6); }
+    if (g.playerShip) { const [x, y] = toM(g.playerShip.pos.x, g.playerShip.pos.z); c.fillStyle = '#2a4a8a'; c.font = `bold ${fs(20)}px Georgia`; c.fillText('⛵', x, y + fs(20) * 0.3); }
     const p = g.player.worldPos(new THREE.Vector3());
     const [px, py] = toM(p.x, p.z);
-    c.save(); c.translate(px, py); c.rotate(-g.player.worldYaw() + Math.PI); c.fillStyle = '#d02020'; c.beginPath(); c.moveTo(0, -10); c.lineTo(6, 7); c.lineTo(-6, 7); c.fill(); c.restore();
+    c.save(); c.translate(px, py); c.rotate(-g.player.worldYaw() + Math.PI); c.scale(fs(12) / 12, fs(12) / 12); c.fillStyle = '#d02020'; c.beginPath(); c.moveTo(0, -12); c.lineTo(7, 8); c.lineTo(-7, 8); c.fill(); c.restore();
     for (const a of g.aiShips) { if (a.ship.sinkingStarted) continue; if (a.ship.pos.distanceTo(p) > 600) continue; const [x, y] = toM(a.ship.pos.x, a.ship.pos.z); c.fillStyle = '#a01010'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
-    c.font = 'italic 16px Georgia'; c.fillStyle = 'rgba(40,24,8,.8)'; c.fillText('N', 1000, 30); c.fillText('▲', 1000, 16);
-    this.bind('#mp_close', () => this.close());
+    c.font = `italic ${fs(18)}px Georgia`; c.fillStyle = 'rgba(40,24,8,.8)'; c.fillText('N', 990, 20 + fs(18) * 1.6); c.fillText('▲', 990, 12 + fs(18) * 0.6);
+    c.restore();
   }
 
   // ---------------------------------------------------------------- vendors
   vendor(role, outpost) {
-    const g = this.game, S = g.save, P = g.player;
     if (['gilded', 'bones', 'traders'].includes(role)) return this._company(role, outpost);
     if (role === 'shipwright') return this._shipwright(outpost);
     if (role === 'outfitter') return this._outfitter();
@@ -439,111 +581,131 @@ export class UI {
     const offers = q.offersFor(outpost, f);
     const carrying = P.carrying ? LOOT[P.carrying.key] : null;
     const shipLoot = g.lootMgr.items.filter((it) => it.state === 'ship' && it.ship === g.playerShip && LOOT[it.key].faction === f);
-    let html = `<h1 style="color:${F.color}">${F.icon} ${F.name}</h1><p>${F.desc}</p>
-      <div class="row2"><span>Rank ${L.level}</span><span>${L.level >= 50 ? 'MAX RANK' : fmt(L.cur) + ' / ' + fmt(L.need) + ' rep'}</span></div><div class="xp"><div style="width:${L.level >= 50 ? 100 : L.cur / L.need * 100}%;background:${F.color}"></div></div>`;
-    if (carrying) html += `<h3>Sell</h3><div class="card"><h4>${carrying.name}</h4>${carrying.faction === f ? `<span class="btn" id="v_sell">Sell (${fmt(Math.round(carrying.gold * (1 + L.level * 0.03)))} gold)</span>` : `<p>The ${F.name} doesn't buy that. Try the ${carrying.faction ? FACTIONS[carrying.faction].name : 'nobody'}.</p>`}</div>`;
-    if (shipLoot.length) html += `<p style="font-size:14px;opacity:.85">You have ${shipLoot.length} item(s) for us aboard your ship — carry them here to sell.</p>`;
-    html += `<h3>Voyages</h3>`;
-    if (q.active) html += `<p><i>You're on a voyage: ${q.active.title}. Finish or abandon it (Tab) first.</i></p>`;
-    html += `<div class="list">${offers.map((v, i) => `<div class="card"><h4>${'★'.repeat(v.grade)} ${v.title}</h4><p>${v.desc}</p><span class="btn small ${q.active ? 'dis' : ''}" data-v="${i}">${v.price ? 'Buy (' + v.price + 'g)' : 'Accept'}</span></div>`).join('')}</div>`;
-    if (f === 'gilded' && q.legendReady() && !S.legend) html += `<h3 style="color:#ffc040">Legendary Voyage</h3><div class="card"><h4>✨ The Drowned Crown</h4><p>Face the Drowned King in his sunken fortress. Glory, gold and the title of Legend await.</p><span class="btn" id="v_legend">Begin the Legend</span></div>`;
-    html += `<div style="margin-top:12px"><span class="btn" id="v_close">Farewell</span></div>`;
-    this.open(html);
-    this.bind('#v_close', () => this.close());
-    this.bind('#v_sell', () => { const it = P.carrying; const r = q.sell(it, f); if (r === true) { P.carrying = null; g.lootMgr.remove(it); g.fx.coins(P.worldPos(new THREE.Vector3()).setY(P.worldPos(new THREE.Vector3()).y + 1.5), 30); g.maybeMidgameAd(); } this._company(f, outpost); });
-    this.bind('[data-v]', (el) => { if (q.accept(offers[+el.dataset.v])) this.close(); });
-    this.bind('#v_legend', () => { q.startLegendary(); this.close(); });
+    const items = [];
+    if (carrying) items.push(carrying.faction === f
+      ? this._card('💰 Sell: ' + carrying.name, 'Hand it over for gold and reputation.', `<button class="btn small" data-act="sell">Sell ${fmt(Math.round(carrying.gold * (1 + L.level * 0.03)))}g</button>`, 'owned')
+      : this._card(carrying.name, `We don't buy that. Try the ${carrying.faction ? FACTIONS[carrying.faction].name : 'nobody'}.`));
+    if (shipLoot.length) items.push(this._card(`⛵ ${shipLoot.length} item(s) aboard`, 'Carry them here from your ship to sell them.'));
+    if (q.active) items.push(this._card('On a voyage', `Finish or abandon "${q.active.title}" (Log) before taking another.`));
+    offers.forEach((v, i) => items.push(this._card(`${'★'.repeat(v.grade)} ${v.title}`, v.desc, `<button class="btn small ${q.active ? 'dis' : ''}" data-act="accept" data-i="${i}">${v.price ? 'Buy ' + fmt(v.price) + 'g' : 'Accept'}</button>`)));
+    if (f === 'gilded' && q.legendReady() && !S.legend) items.push(this._card('✨ The Drowned Crown', 'Face the Drowned King in his sunken fortress.', `<button class="btn small" data-act="legend">Begin the Legend</button>`, 'owned'));
+    this.sheet({
+      key: 'co_' + f, title: `<span style="color:${F.color}">${F.icon} ${F.name}</span>`, sub: F.desc, closeLabel: 'Farewell', rebuild: () => this._company(f, outpost),
+      tabs: [{ id: 'v', kind: 'card', top: this._rank(f), items }],
+      act: {
+        sell: () => { const it = P.carrying; const r = q.sell(it, f); if (r === true) { P.carrying = null; g.lootMgr.remove(it); const wp = P.worldPos(new THREE.Vector3()); g.fx.coins(wp.setY(wp.y + 1.5), 30); g.maybeMidgameAd(); } if (this.menuOpen) this._company(f, outpost); },
+        accept: (el) => { if (q.accept(offers[+el.dataset.i])) this.close(); },
+        legend: () => { q.startLegendary(); this.close(); },
+      },
+    });
     g.audio.setMood('tavern');
   }
   _shipwright(outpost) {
     const g = this.game, S = g.save, ps = g.playerShip;
-    const cls = Object.keys(CLASSES).map((k) => { const owned = S.ships.includes(k); const cur = S.shipClass === k; return `<div class="card ${owned ? 'owned' : ''}"><h4>${CLASSES[k].name}</h4><p>${k === 'sloop' ? 'Nimble, 4 cannons. Easy to sail alone.' : k === 'brig' ? 'Two masts, 6 cannons, sturdier hull.' : 'Three masts, 8 cannons, a floating fortress.'}</p>${cur ? '<b>Current ship</b>' : owned ? `<span class="btn small" data-cls="${k}">Sail this ship</span>` : `<span class="btn small ${S.gold < SHIP_PRICES[k] ? 'dis' : ''}" data-buy="${k}">Buy ${fmt(SHIP_PRICES[k])}g</span>`}</div>`; }).join('');
-    const upg = Object.keys(UPG).map((k) => { const lv = S.upgrades[k] || 0; const price = UPG[k][lv]; return `<div class="card"><h4>${{ hull: 'Reinforced Hull', sails: 'Fine Sailcloth', cannons: 'Bronze Cannons' }[k]} ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)}</h4><p>${{ hull: 'Fewer, smaller leaks when hit.', sails: '+7% top speed per level.', cannons: '+20% damage, faster reload per level.' }[k]}</p>${price ? `<span class="btn small ${S.gold < price ? 'dis' : ''}" data-upg="${k}">Upgrade ${fmt(price)}g</span>` : '<b>Maxed</b>'}</div>`; }).join('');
-    const sails = Object.keys(SAIL_COLORS).filter((k) => k !== 'gold' || (S.sails || []).includes('gold')).map((k) => { const owned = (S.sails || ['plain']).includes(k); return `<span class="btn small ${S.sail === k ? 'dis' : ''}" data-sail="${k}">${k[0].toUpperCase() + k.slice(1)} ${owned ? '' : '(' + fmt(SAIL_COLORS[k]) + 'g)'}</span>`; }).join('');
-    const hulls = Object.keys(HULL_PAINTS).map((k) => { const owned = (S.hulls || ['default']).includes(k); return `<span class="btn small ${S.hull === k ? 'dis' : ''}" data-hull="${k}">${k === 'default' ? 'Ocean Blue' : k[0].toUpperCase() + k.slice(1)} ${owned ? '' : '(' + fmt(HULL_PAINTS[k]) + 'g)'}</span>`; }).join('');
+    const DESC = { sloop: 'Nimble, 4 cannons. Easy to sail alone.', brig: 'Two masts, 6 cannons, sturdier hull.', galleon: 'Three masts, 8 cannons, a floating fortress.' };
+    const ships = Object.keys(CLASSES).map((k) => { const owned = S.ships.includes(k), cur = S.shipClass === k; return this._card(CLASSES[k].name, DESC[k], cur ? '<b>Current ship</b>' : owned ? `<button class="btn small" data-act="sailcls" data-k="${k}">Sail this ship</button>` : this._buy('buyship', SHIP_PRICES[k], 'Buy', `data-k="${k}"`), owned ? 'owned' : ''); });
+    const UN = { hull: 'Reinforced Hull', sails: 'Fine Sailcloth', cannons: 'Bronze Cannons' }, UD = { hull: 'Fewer, smaller leaks when hit.', sails: '+7% top speed per level.', cannons: '+20% damage, faster reload per level.' };
+    const upg = Object.keys(UPG).map((k) => { const lv = S.upgrades[k] || 0; const price = UPG[k][lv]; return this._card(`${UN[k]} ${'◆'.repeat(lv)}${'◇'.repeat(3 - lv)}`, UD[k], price ? this._buy('upg', price, 'Upgrade', `data-k="${k}"`) : '<b>Maxed</b>'); });
+    const cap = (k) => k[0].toUpperCase() + k.slice(1);
+    const sails = Object.keys(SAIL_COLORS).filter((k) => k !== 'gold' || (S.sails || []).includes('gold')).map((k) => { const owned = (S.sails || ['plain']).includes(k), on = S.sail === k; return `<button class="btn chip ${on ? 'on dis' : ''} ${!owned && S.gold < SAIL_COLORS[k] ? 'dis' : ''}" data-act="sail" data-k="${k}">${on ? '✔ ' : ''}${cap(k)}${owned ? '' : ' · ' + fmt(SAIL_COLORS[k]) + 'g'}</button>`; });
+    const hulls = Object.keys(HULL_PAINTS).map((k) => { const owned = (S.hulls || ['default']).includes(k), on = S.hull === k; return `<button class="btn chip ${on ? 'on dis' : ''} ${!owned && S.gold < HULL_PAINTS[k] ? 'dis' : ''}" data-act="hull" data-k="${k}">${on ? '✔ ' : ''}${k === 'default' ? 'Ocean Blue' : cap(k)}${owned ? '' : ' · ' + fmt(HULL_PAINTS[k]) + 'g'}</button>`; });
     const crewMax = CLASSES[S.shipClass].crewMax;
     const crewPrice = 1500 + S.crew.length * 1500;
-    this.open(`<h1>🔨 Shipwright</h1><p>"Fine timber and finer prices, captain."</p>
-      <h3>Services</h3><span class="btn" id="w_fix">Repair & restock (${g.restockPrice()}g)</span>
-      <span class="btn ${S.crew.length >= crewMax || S.gold < crewPrice ? 'dis' : ''}" id="w_crew">Hire crewmate (${fmt(crewPrice)}g) — ${S.crew.length}/${crewMax}</span>
-      <h3>Ships</h3><div class="list">${cls}</div>
-      <h3>Upgrades</h3><div class="list">${upg}</div>
-      <h3>Sails</h3>${sails}<h3>Hull paint</h3>${hulls}
-      <div style="margin-top:12px"><span class="btn" id="w_close">Farewell</span></div>`);
-    this.bind('#w_close', () => this.close());
-    this.bind('#w_fix', () => { g.restockShip(true); this._shipwright(outpost); });
-    this.bind('#w_crew', () => { g.hireCrew(); this._shipwright(outpost); });
-    this.bind('[data-buy]', (el) => { const k = el.dataset.buy; if (S.gold >= SHIP_PRICES[k]) { S.gold -= SHIP_PRICES[k]; S.ships.push(k); g.audio.play('coins'); this.banner('New Ship!', CLASSES[k].name + ' purchased'); g.changeShip(k, outpost); this._shipwright(outpost); } });
-    this.bind('[data-cls]', (el) => { g.changeShip(el.dataset.cls, outpost); this._shipwright(outpost); });
-    this.bind('[data-upg]', (el) => { const k = el.dataset.upg; const lv = S.upgrades[k] || 0; if (S.gold >= UPG[k][lv]) { S.gold -= UPG[k][lv]; S.upgrades[k] = lv + 1; ps.upgrades[k] = lv + 1; g.audio.play('coins'); g.saveGame(); } this._shipwright(outpost); });
-    this.bind('[data-sail]', (el) => { const k = el.dataset.sail; S.sails = S.sails || ['plain']; if (!S.sails.includes(k)) { if (S.gold < SAIL_COLORS[k]) return; S.gold -= SAIL_COLORS[k]; S.sails.push(k); } S.sail = k; g.changeShip(S.shipClass, outpost, true); this._shipwright(outpost); });
-    this.bind('[data-hull]', (el) => { const k = el.dataset.hull; S.hulls = S.hulls || ['default']; if (!S.hulls.includes(k)) { if (S.gold < HULL_PAINTS[k]) return; S.gold -= HULL_PAINTS[k]; S.hulls.push(k); } S.hull = k; g.changeShip(S.shipClass, outpost, true); this._shipwright(outpost); });
+    const services = [
+      this._card('🔧 Repair & restock', 'Patch every hole and refill cannonballs, planks and food.', this._buy('fix', g.restockPrice(), 'Repair')),
+      this._card(`🧑‍✈️ Hire crewmate · ${S.crew.length}/${crewMax}`, 'Crew patch holes, bail water and man the cannons.', S.crew.length >= crewMax ? '<b>Crew full</b>' : this._buy('crew', crewPrice, 'Hire')),
+    ];
+    this.sheet({
+      key: 'wright', title: '🔨 Shipwright', sub: '"Fine timber and finer prices, captain."', closeLabel: 'Farewell', rebuild: () => this._shipwright(outpost),
+      tabs: [
+        { id: 'srv', label: 'Repair', items: services },
+        { id: 'shp', label: 'Ships', items: ships },
+        { id: 'upg', label: 'Upgrades', items: upg },
+        { id: 'sail', label: 'Sails', kind: 'chip', items: sails },
+        { id: 'hull', label: 'Hull', kind: 'chip', items: hulls },
+      ],
+      act: {
+        fix: () => { g.restockShip(true); this._shipwright(outpost); },
+        crew: () => { g.hireCrew(); this._shipwright(outpost); },
+        buyship: (el) => { const k = el.dataset.k; if (S.gold >= SHIP_PRICES[k]) { S.gold -= SHIP_PRICES[k]; S.ships.push(k); g.audio.play('coins'); this.banner('New Ship!', CLASSES[k].name + ' purchased'); g.changeShip(k, outpost); } this._shipwright(outpost); },
+        sailcls: (el) => { g.changeShip(el.dataset.k, outpost); this._shipwright(outpost); },
+        upg: (el) => { const k = el.dataset.k; const lv = S.upgrades[k] || 0; if (S.gold >= UPG[k][lv]) { S.gold -= UPG[k][lv]; S.upgrades[k] = lv + 1; ps.upgrades[k] = lv + 1; g.audio.play('coins'); g.saveGame(); } this._shipwright(outpost); },
+        sail: (el) => { const k = el.dataset.k; S.sails = S.sails || ['plain']; if (!S.sails.includes(k)) { if (S.gold < SAIL_COLORS[k]) return; S.gold -= SAIL_COLORS[k]; S.sails.push(k); } S.sail = k; g.changeShip(S.shipClass, outpost, true); this._shipwright(outpost); },
+        hull: (el) => { const k = el.dataset.k; S.hulls = S.hulls || ['default']; if (!S.hulls.includes(k)) { if (S.gold < HULL_PAINTS[k]) return; S.gold -= HULL_PAINTS[k]; S.hulls.push(k); } S.hull = k; g.changeShip(S.shipClass, outpost, true); this._shipwright(outpost); },
+      },
+    });
   }
   _outfitter() {
     const g = this.game, S = g.save;
-    const req = (sk) => { const r = { Common: 0, Uncommon: 4, Rare: 10, Epic: 18, Legendary: 28 }[sk.rarity] || 0; return r; };
+    const req = (sk) => ({ Common: 0, Uncommon: 4, Rare: 10, Epic: 18, Legendary: 28 }[sk.rarity] || 0);
     const maxLvl = Math.max(...Object.keys(FACTIONS).map((f) => levelInfo(S.rep[f] || 0).level));
-    const cards = SKINS.map((sk) => {
-      const owned = S.skins.includes(sk.id);
-      const lockR = req(sk) > maxLvl;
-      const special = sk.unlock === 'legend';
+    const card = (sk) => {
+      const owned = S.skins.includes(sk.id), lockR = req(sk) > maxLvl;
       let btn;
       if (S.skin === sk.id) btn = '<b>Wearing</b>';
-      else if (owned) btn = `<span class="btn small" data-wear="${sk.id}">Wear</span>`;
-      else if (special) btn = '<i>Reward: Legend of the Tides</i>';
-      else if (lockR) btn = `<i>Requires any company rank ${req(sk)}</i>`;
-      else btn = `<span class="btn small ${S.gold < sk.cost ? 'dis' : ''}" data-buy="${sk.id}">Buy ${fmt(sk.cost)}g</span>`;
-      return `<div class="card ${owned ? 'owned' : ''} ${lockR && !owned ? 'locked' : ''}"><h4>${sk.name}</h4><p class="rar-${sk.rarity}">${sk.rarity} · ${sk.body.arch}</p>${btn}</div>`;
-    }).join('');
-    this.open(`<h1>🎩 Outfitter</h1><p>"Every scallywag deserves to look the part." Press <span class="key">V</span> after changing to admire yourself.</p><p>Collected ${S.skins.length} / ${SKINS.length}</p><div class="list">${cards}</div><div style="margin-top:12px"><span class="btn" id="o_close">Farewell</span></div>`);
-    this.bind('#o_close', () => this.close());
-    this.bind('[data-wear]', (el) => { g.setSkin(el.dataset.wear); this._outfitter(); });
-    this.bind('[data-buy]', (el) => { const sk = SKINS.find((s) => s.id === el.dataset.buy); if (S.gold >= sk.cost) { S.gold -= sk.cost; S.skins.push(sk.id); g.audio.play('coins'); g.setSkin(sk.id); g.saveGame(); } this._outfitter(); });
+      else if (owned) btn = `<button class="btn small" data-act="wear" data-k="${sk.id}">Wear</button>`;
+      else if (sk.unlock === 'legend') btn = '<i class="mini">Legend reward</i>';
+      else if (lockR) btn = `<i class="mini">🔒 Rank ${req(sk)}</i>`;
+      else btn = this._buy('buy', sk.cost, 'Buy', `data-k="${sk.id}"`);
+      return this._card(sk.name, `<span class="rar-${sk.rarity}">${sk.rarity}</span> · ${sk.body.arch}`, btn, `${owned ? 'owned' : ''} ${lockR && !owned ? 'locked' : ''}`);
+    };
+    const mine = SKINS.filter((sk) => S.skins.includes(sk.id));
+    const shop = SKINS.filter((sk) => !S.skins.includes(sk.id));
+    this.sheet({
+      key: 'outfit', title: '🎩 Outfitter', sub: `"Every scallywag deserves to look the part." ${g.touch ? 'Tap 👁' : 'Press V'} to see yourself.`, closeLabel: 'Farewell', rebuild: () => this._outfitter(),
+      tabs: [{ id: 'shop', label: `Shop ${shop.length}`, items: shop.map(card) }, { id: 'mine', label: `Wardrobe ${mine.length}/${SKINS.length}`, items: mine.map(card) }],
+      act: {
+        wear: (el) => { g.setSkin(el.dataset.k); this._outfitter(); },
+        buy: (el) => { const sk = SKINS.find((s) => s.id === el.dataset.k); if (S.gold >= sk.cost) { S.gold -= sk.cost; S.skins.push(sk.id); g.audio.play('coins'); g.setSkin(sk.id); g.saveGame(); } this._outfitter(); },
+      },
+    });
   }
   _armory() {
     const g = this.game, S = g.save, P = g.player;
-    const wl = S.weaponLvl || 0;
-    const wp = [3000, 8000, 16000, 30000][wl];
-    this.open(`<h1>⚔ Armory</h1><p>"Sharp steel and dry powder."</p>
-      <div class="list">
-        <div class="card"><h4>Weapon Mastery ${'◆'.repeat(wl)}${'◇'.repeat(4 - wl)}</h4><p>+15% cutlass & flintlock damage per level.</p>${wp ? `<span class="btn small ${S.gold < wp ? 'dis' : ''}" id="a_w">Upgrade ${fmt(wp)}g</span>` : '<b>Maxed</b>'}</div>
-        <div class="card"><h4>Shot pouch</h4><p>+15 pistol shot (carrying ${P.stock.ammo}).</p><span class="btn small ${S.gold < 80 ? 'dis' : ''}" id="a_ammo">Buy 80g</span></div>
-        <div class="card"><h4>Bananas</h4><p>+3 bananas (heal 50 each).</p><span class="btn small ${S.gold < 60 ? 'dis' : ''}" id="a_food">Buy 60g</span></div>
-        <div class="card"><h4>Planks</h4><p>+5 planks for patching holes.</p><span class="btn small ${S.gold < 60 ? 'dis' : ''}" id="a_planks">Buy 60g</span></div>
-        <div class="card"><h4>Toughness ${'◆'.repeat(S.hpLvl || 0)}${'◇'.repeat(3 - (S.hpLvl || 0))}</h4><p>+25 max health per level.</p>${(S.hpLvl || 0) < 3 ? `<span class="btn small ${S.gold < [2500, 6000, 12000][S.hpLvl || 0] ? 'dis' : ''}" id="a_hp">Train ${fmt([2500, 6000, 12000][S.hpLvl || 0])}g</span>` : '<b>Maxed</b>'}</div>
-      </div><div style="margin-top:12px"><span class="btn" id="a_close">Farewell</span></div>`);
-    this.bind('#a_close', () => this.close());
-    this.bind('#a_w', () => { if (S.gold >= wp) { S.gold -= wp; S.weaponLvl = wl + 1; g.audio.play('coins'); } this._armory(); });
-    this.bind('#a_ammo', () => { if (S.gold >= 80) { S.gold -= 80; P.stock.ammo += 15; g.audio.play('coins'); } this._armory(); });
-    this.bind('#a_food', () => { if (S.gold >= 60) { S.gold -= 60; P.stock.food += 3; g.audio.play('coins'); } this._armory(); });
-    this.bind('#a_planks', () => { if (S.gold >= 60) { S.gold -= 60; P.stock.planks += 5; g.audio.play('coins'); } this._armory(); });
-    this.bind('#a_hp', () => { const c = [2500, 6000, 12000][S.hpLvl || 0]; if (S.gold >= c) { S.gold -= c; S.hpLvl = (S.hpLvl || 0) + 1; P.maxHp = 100 + S.hpLvl * 25; P.hp = P.maxHp; g.audio.play('coins'); } this._armory(); });
+    const wl = S.weaponLvl || 0, wp = [3000, 8000, 16000, 30000][wl];
+    const hl = S.hpLvl || 0, hp = [2500, 6000, 12000][hl];
+    this.sheet({
+      key: 'armory', title: '⚔ Armory', sub: '"Sharp steel and dry powder."', closeLabel: 'Farewell', rebuild: () => this._armory(),
+      tabs: [{ id: 'a', items: [
+        this._card(`Weapon Mastery ${'◆'.repeat(wl)}${'◇'.repeat(4 - wl)}`, '+15% cutlass & flintlock damage per level.', wp ? this._buy('w', wp, 'Upgrade') : '<b>Maxed</b>'),
+        this._card(`Toughness ${'◆'.repeat(hl)}${'◇'.repeat(3 - hl)}`, '+25 max health per level.', hl < 3 ? this._buy('hp', hp, 'Train') : '<b>Maxed</b>'),
+        this._card('Shot pouch', `+15 pistol shot (carrying ${P.stock.ammo}).`, this._buy('ammo', 80, 'Buy')),
+        this._card('Bananas', `+3 bananas, heal 50 each (carrying ${P.stock.food}).`, this._buy('food', 60, 'Buy')),
+        this._card('Planks', `+5 planks for patching holes (carrying ${P.stock.planks}).`, this._buy('planks', 60, 'Buy')),
+      ] }],
+      act: {
+        w: () => { if (S.gold >= wp) { S.gold -= wp; S.weaponLvl = wl + 1; g.audio.play('coins'); } this._armory(); },
+        hp: () => { if (S.gold >= hp) { S.gold -= hp; S.hpLvl = hl + 1; P.maxHp = 100 + S.hpLvl * 25; P.hp = P.maxHp; g.audio.play('coins'); } this._armory(); },
+        ammo: () => { if (S.gold >= 80) { S.gold -= 80; P.stock.ammo += 15; g.audio.play('coins'); } this._armory(); },
+        food: () => { if (S.gold >= 60) { S.gold -= 60; P.stock.food += 3; g.audio.play('coins'); } this._armory(); },
+        planks: () => { if (S.gold >= 60) { S.gold -= 60; P.stock.planks += 5; g.audio.play('coins'); } this._armory(); },
+      },
+    });
   }
   _tavern() {
     const g = this.game, S = g.save, P = g.player;
-    const rumor = RUMORS[Math.floor(Math.random() * RUMORS.length)];
-    this.open(`<h1>🍺 The Salty Tankard</h1><p>"Pull up a barrel, sailor."</p>
-      <div class="card"><h4>Overheard rumour</h4><p><i>"${rumor}"</i></p></div>
-      <div class="list" style="margin-top:10px">
-        <div class="card"><h4>Tankard of Grog</h4><p>On the house! Warning: may cause wobbling.</p><span class="btn small" id="t_grog">Drink</span></div>
-        <div class="card"><h4>Hearty Stew</h4><p>Fully restores health.</p><span class="btn small ${S.gold < 30 ? 'dis' : ''}" id="t_stew">30g</span></div>
-        <div class="card"><h4>Rest a while</h4><p>Sleep until ${g.sky.isNight() ? 'morning' : 'nightfall'}.</p><span class="btn small" id="t_rest">Rest</span></div>
-        <div class="card"><h4>Sea Shanty</h4><p>Ask the crowd to strike up a tune (and dance with <span class="key">G</span>).</p><span class="btn small" id="t_music">Play</span></div>
-      </div><div style="margin-top:12px"><span class="btn" id="t_close">Farewell</span></div>`);
+    if (!this.menuOpen || this._sheet?.key !== 'tavern') this._rumor = RUMORS[Math.floor(Math.random() * RUMORS.length)];
+    this.sheet({
+      key: 'tavern', title: '🍺 The Salty Tankard', sub: `Rumour: <i>"${this._rumor}"</i>`, closeLabel: 'Farewell', rebuild: () => this._tavern(),
+      tabs: [{ id: 't', items: [
+        this._card('Tankard of Grog', 'On the house! May cause wobbling.', '<button class="btn small" data-act="grog">Drink</button>'),
+        this._card('Hearty Stew', 'Fully restores health.', this._buy('stew', 30, 'Eat')),
+        this._card('Rest a while', `Sleep until ${g.sky.isNight() ? 'morning' : 'nightfall'}.`, '<button class="btn small" data-act="rest">Rest</button>'),
+        this._card('Sea Shanty', 'Ask the crowd for a tune and dance along.', '<button class="btn small" data-act="music">Play</button>'),
+      ] }],
+      act: {
+        grog: () => { this.close(); g.drinkGrog(); },
+        stew: () => { if (S.gold >= 30) { S.gold -= 30; P.hp = P.maxHp; g.audio.play('eat'); } this._tavern(); },
+        rest: () => { g.sky.setTimeOfDay(g.sky.isNight() ? 0.3 : 0.8); this.close(); this.banner('You wake rested', g.sky.isNight() ? 'Night has fallen.' : 'A new day dawns.'); },
+        music: () => { g.audio.setMood('tavern'); this.close(); g.player.tps = true; g.playEmote('jig'); },
+      },
+    });
     g.audio.setMood('tavern');
-    this.bind('#t_close', () => this.close());
-    this.bind('#t_grog', () => { this.close(); g.drinkGrog(); });
-    this.bind('#t_stew', () => { if (S.gold >= 30) { S.gold -= 30; P.hp = P.maxHp; g.audio.play('eat'); } this._tavern(); });
-    this.bind('#t_rest', () => { const tod = g.sky.tod; g.sky.setTimeOfDay(g.sky.isNight() ? 0.3 : 0.8); this.close(); this.banner('You wake rested', g.sky.isNight() ? 'Night has fallen.' : 'A new day dawns.'); });
-    this.bind('#t_music', () => { g.audio.setMood('tavern'); this.close(); g.player.tps = true; g.playEmote('jig'); });
   }
   showVictory() {
-    const g = this.game;
-    this.open(`<h1 style="text-align:center;font-size:60px">✨ Legend of the Tides ✨</h1>
-      <p style="text-align:center;font-size:20px">The Drowned King is no more. Your name will be sung in every tavern from Driftwood Landing to the Ember Reaches.</p>
-      <p style="text-align:center">Unlocked: <b class="rar-Legendary">Bonebound</b> outfit · <b class="rar-Legendary">Golden Sails</b> · 20,000 gold commendation</p>
-      <p style="text-align:center;opacity:.85">The seas are still yours — keep ranking up all three companies to 50 and collect every outfit.</p>
-      <div style="text-align:center"><span class="btn" id="vic_close">Sail On</span></div>`);
-    this.bind('#vic_close', () => this.close());
+    this.sheet({
+      key: 'victory', title: '✨ Legend of the Tides ✨', gold: false, closeLabel: 'Sail on', rebuild: () => this.showVictory(),
+      tabs: [{ id: 'v', kind: 'text', items: [`<div class="victory"><p>The Drowned King is no more. Your name will be sung in every tavern from Driftwood Landing to the Ember Reaches.</p><p>Unlocked: <b class="rar-Legendary">Bonebound</b> outfit · <b class="rar-Legendary">Golden Sails</b> · 20,000 gold</p><p class="mini">The seas are still yours: rank every company to 50 and collect every outfit.</p></div>`] }],
+    });
   }
 }

@@ -601,7 +601,11 @@ export class Game {
       if (inp.hit('Tab')) this.ui.log();
       if (inp.hit('KeyG') && this.player.mode === 'foot' && !this.player.carrying) this.playEmote(['dance1', 'dance2', 'jig'][Math.floor(Math.random() * 3)]);
     }
-    if (this.ui.menuOpen) { inp.endFrame(); this.renderOnly = true; return; }
+    if (this.ui.menuOpen) {
+      if (inp.hit('ArrowRight') || inp.hit('PageDown')) this.ui.page(1);
+      if (inp.hit('ArrowLeft') || inp.hit('PageUp')) this.ui.page(-1);
+      inp.endFrame(); this.renderOnly = true; return;
+    }
     this.renderOnly = false;
     this.time += dt;
     waveState.time = this.time;
